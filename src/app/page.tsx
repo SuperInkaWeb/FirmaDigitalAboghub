@@ -1,18 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
 
 // Dirección del backend (se define en .env.local o en Vercel)
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 const MAX_PDF_MB = 10;
 const MAX_CERT_KB = 100;
-
-type Posicion =
-  | "inferior-derecha"
-  | "inferior-izquierda"
-  | "superior-derecha"
-  | "superior-izquierda";
 
 type Firmante = { nombre: string; identificacion: string; lugar?: string };
 
@@ -50,7 +45,7 @@ export default function Inicio() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
+      <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
         <h1 className="text-2xl font-semibold">Firma App</h1>
         <p className="mb-6 text-sm text-gray-500">Firma de documentos PDF · uso interno</p>
         {sesion ? (
@@ -123,8 +118,8 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
   // El lugar viene ya escrito con el lugar habitual del firmante (se puede cambiar)
   const [lugar, setLugar] = useState(sesion.firmante?.lugar ?? "");
   const [razon, setRazon] = useState("");
-  const [pagina, setPagina] = useState("0");
-  const [posicion, setPosicion] = useState<Posicion>("inferior-derecha");
+  const [tamano, setTamano] = useState<Tamano>("pequeno");
+  const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
   const [error, setError] = useState("");
   const [firmando, setFirmando] = useState(false);
   const [resultado, setResultado] = useState<{
@@ -177,8 +172,12 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
     }
     datos.append("lugar", lugar);
     datos.append("razon", razon);
-    datos.append("pagina", pagina);
-    datos.append("posicion", posicion);
+    datos.append("tamano", tamano);
+    if (ubicacion) {
+      datos.append("pagina", String(ubicacion.pagina));
+      datos.append("x", ubicacion.x.toFixed(2));
+      datos.append("y", ubicacion.y.toFixed(2));
+    }
 
     setFirmando(true);
     try {
@@ -286,28 +285,27 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
         </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="text-sm font-medium">Página del sello</span>
-          <select value={pagina} onChange={(e) => setPagina(e.target.value)} className={estiloCampo}>
-            <option value="0">Última</option>
-            <option value="1">Primera</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Posición</span>
-          <select
-            value={posicion}
-            onChange={(e) => setPosicion(e.target.value as Posicion)}
-            className={estiloCampo}
-          >
-            <option value="inferior-derecha">Abajo derecha</option>
-            <option value="inferior-izquierda">Abajo izquierda</option>
-            <option value="superior-derecha">Arriba derecha</option>
-            <option value="superior-izquierda">Arriba izquierda</option>
-          </select>
-        </label>
-      </div>
+      <label className="block">
+        <span className="text-sm font-medium">Tamaño de la firma</span>
+        <select
+          value={tamano}
+          onChange={(e) => setTamano(e.target.value as Tamano)}
+          className={estiloCampo}
+        >
+          <option value="pequeno">Pequeña</option>
+          <option value="mediano">Mediana</option>
+          <option value="grande">Grande</option>
+        </select>
+      </label>
+
+      {pdf && (
+        <UbicarFirma
+          archivo={pdf}
+          nombre={sesion.firmante?.nombre ?? "TU NOMBRE"}
+          tamano={tamano}
+          onCambio={setUbicacion}
+        />
+      )}
 
       {error && <Aviso tipo="error">{error}</Aviso>}
 
@@ -333,7 +331,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
       <p className="text-xs leading-relaxed text-gray-500">
         {usaCertificado
           ? "Tu certificado y su contraseña se usan solo en memoria para firmar y no se guardan. La validez de la firma la da tu certificado digital, no esta app."
-          : "Esta es una firma electrónica simple, no acreditada: el sello y el QR lo indican, y no es válida en FirmaEC."}
+          : "Firma electrónica simple (no acreditada). La fecha y la hora se ponen solas al firmar."}
       </p>
       <button type="button" onClick={onSalir} className="text-xs text-gray-500 underline">
         Salir
