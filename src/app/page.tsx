@@ -69,6 +69,12 @@ export default function Inicio() {
   // La sesión solo vive en memoria: al recargar la página se pide la clave otra vez
   const [sesion, setSesion] = useState<Sesion | null>(null);
 
+  // Despertar el servidor apenas se abre la página (en el plan gratis de Render
+  // se "duerme"): así ya está encendido cuando la persona termina de escribir la clave.
+  useEffect(() => {
+    fetch(`${API_URL}/salud`).catch(() => {});
+  }, []);
+
   return (
     <main className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
