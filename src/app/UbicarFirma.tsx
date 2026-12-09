@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PageViewport } from "pdfjs-dist";
 
 // Debe coincidir con el backend (ANCHOS_SELLO y PROPORCION_SELLO en main.py)
-export const ANCHOS_SELLO = { pequeno: 130, mediano: 180, grande: 250 } as const;
+export const ANCHOS_SELLO = { pequeno: 110, mediano: 154, grande: 209 } as const;
 export type Tamano = keyof typeof ANCHOS_SELLO;
-const PROPORCION_SELLO = 2.8;
+const PROPORCION_SELLO = 110 / 36;
 const MARGEN = 36;
 
 // Ubicación que se manda al servidor: página (desde 1) y esquina inferior

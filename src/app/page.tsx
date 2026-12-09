@@ -14,6 +14,32 @@ type Firmante = { nombre: string; identificacion: string; lugar?: string };
 // Sesión: la clave y, si es un firmante registrado, sus datos (nombre fijo)
 type Sesion = { clave: string; firmante: Firmante | null };
 
+// Pregunta al navegador dónde está la persona (pide permiso) y convierte
+// las coordenadas en "Ciudad, País" con OpenStreetMap (servicio gratuito).
+function obtenerCoordenadas(): Promise<GeolocationCoordinates> {
+  return new Promise((resolver, rechazar) => {
+    if (!navigator.geolocation) return rechazar(new Error("sin geolocalización"));
+    navigator.geolocation.getCurrentPosition((p) => resolver(p.coords), rechazar, {
+      timeout: 15000,
+      maximumAge: 10 * 60 * 1000,
+    });
+  });
+}
+
+async function detectarCiudad(): Promise<string> {
+  const { latitude, longitude } = await obtenerCoordenadas();
+  const url =
+    "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es" +
+    `&lat=${latitude.toFixed(3)}&lon=${longitude.toFixed(3)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("sin respuesta del mapa");
+  const d = (await res.json())?.address ?? {};
+  const ciudad = d.city ?? d.town ?? d.village ?? d.municipality ?? d.county ?? d.state;
+  const lugar = [ciudad, d.country].filter(Boolean).join(", ");
+  if (!lugar) throw new Error("lugar desconocido");
+  return lugar.slice(0, 60);
+}
+
 async function leerError(res: Response): Promise<string> {
   try {
     const datos = await res.json();
@@ -117,6 +143,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
   const [contrasena, setContrasena] = useState("");
   // El lugar viene ya escrito con el lugar habitual del firmante (se puede cambiar)
   const [lugar, setLugar] = useState(sesion.firmante?.lugar ?? "");
+  const [estadoLugar, setEstadoLugar] = useState("");
   const [razon, setRazon] = useState("");
   const [tamano, setTamano] = useState<Tamano>("pequeno");
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
@@ -131,6 +158,33 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
 
   const refCert = useRef<HTMLInputElement>(null);
   const [imagenSello, setImagenSello] = useState<string | null>(null);
+
+  async function usarMiUbicacion() {
+    setEstadoLugar("Buscando tu ubicación...");
+    try {
+      setLugar(await detectarCiudad());
+      setEstadoLugar("Lugar detectado automáticamente.");
+    } catch {
+      setEstadoLugar("No se pudo detectar la ubicación. Escribe el lugar a mano.");
+    }
+  }
+
+  // Al abrir: intentar detectar el lugar real donde se firma
+  useEffect(() => {
+    let vigente = true;
+    detectarCiudad()
+      .then((ciudad) => {
+        if (!vigente) return;
+        setLugar(ciudad);
+        setEstadoLugar("Lugar detectado automáticamente.");
+      })
+      .catch(() => {
+        if (vigente) setEstadoLugar("");
+      });
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   // Pedir al servidor la imagen real del sello (se actualiza si cambia el lugar)
   useEffect(() => {
@@ -293,10 +347,18 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
             type="text"
             value={lugar}
             onChange={(e) => setLugar(e.target.value)}
-            placeholder="Ej.: Lima, Perú"
+            placeholder="Ej.: Quito, Ecuador"
             maxLength={60}
             className={estiloCampo}
           />
+          <button
+            type="button"
+            onClick={usarMiUbicacion}
+            className="mt-1 text-xs text-blue-600 underline"
+          >
+            📍 Detectar mi ubicación
+          </button>
+          {estadoLugar && <span className="block text-xs text-gray-500">{estadoLugar}</span>}
         </label>
         <label className="block">
           <span className="text-sm font-medium">Motivo (opcional)</span>
