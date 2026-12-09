@@ -94,27 +94,48 @@ function Acceso({ onEntrar }: { onEntrar: (sesion: Sesion) => void }) {
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // true si el servidor tarda (se está despertando): se muestra "Abriendo la aplicación..."
+  const [lento, setLento] = useState(false);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setEnviando(true);
+    setLento(false);
+    const aviso = setTimeout(() => setLento(true), 2000);
+    const limite = Date.now() + 120_000; // esperar hasta 2 minutos a que despierte
     try {
-      const res = await fetch(`${API_URL}/verificar-acceso`, {
-        method: "POST",
-        headers: { "X-Clave-Acceso": clave },
-      });
-      if (!res.ok) throw new Error(await leerError(res));
-      const datos = await res.json();
-      onEntrar({ clave, firmante: datos.firmante ?? null });
+      for (;;) {
+        let res: Response | null = null;
+        try {
+          res = await fetch(`${API_URL}/verificar-acceso`, {
+            method: "POST",
+            headers: { "X-Clave-Acceso": clave },
+          });
+        } catch {
+          res = null; // el servidor aún no responde: se reintenta
+        }
+        // Mientras se enciende, Render puede responder 502/503/504: reintentar
+        const despertando = res === null || [502, 503, 504].includes(res.status);
+        if (despertando) {
+          if (Date.now() > limite) {
+            throw new Error("La aplicación no respondió. Revisa tu internet y vuelve a intentar.");
+          }
+          setLento(true);
+          await new Promise((r) => setTimeout(r, 3000));
+          continue;
+        }
+        if (!res!.ok) throw new Error(await leerError(res!));
+        const datos = await res!.json();
+        onEntrar({ clave, firmante: datos.firmante ?? null });
+        return;
+      }
     } catch (err) {
-      setError(
-        err instanceof TypeError
-          ? "No se pudo conectar con el servidor. Si está en Render, espera un minuto (se está encendiendo) y reintenta."
-          : (err as Error).message,
-      );
+      setError((err as Error).message);
     } finally {
+      clearTimeout(aviso);
       setEnviando(false);
+      setLento(false);
     }
   }
 
@@ -133,8 +154,21 @@ function Acceso({ onEntrar }: { onEntrar: (sesion: Sesion) => void }) {
       </label>
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button type="submit" disabled={enviando || !clave} className={estiloBotonAzul}>
-        {enviando ? "Verificando..." : "Entrar"}
+        {enviando ? (
+          <span className="inline-flex items-center gap-2">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            {lento ? "Abriendo la aplicación..." : "Verificando..."}
+          </span>
+        ) : (
+          "Entrar"
+        )}
       </button>
+      {enviando && lento && (
+        <p className="text-center text-sm text-gray-500">
+          Conectando con la aplicación. La primera vez puede tardar hasta un minuto, no cierres la
+          página.
+        </p>
+      )}
     </form>
   );
 }
