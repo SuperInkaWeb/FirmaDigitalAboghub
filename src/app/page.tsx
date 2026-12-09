@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
-
-// Dirección del backend (se define en .env.local o en Vercel)
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+import { API_URL, leerError, pedirConReintentos } from "./api";
 
 const MAX_PDF_MB = 10;
 const MAX_CERT_KB = 100;
@@ -40,16 +39,6 @@ async function detectarCiudad(): Promise<string> {
   return lugar.slice(0, 60);
 }
 
-async function leerError(res: Response): Promise<string> {
-  try {
-    const datos = await res.json();
-    if (typeof datos?.detail === "string") return datos.detail;
-  } catch {
-    /* respuesta sin JSON */
-  }
-  return `Error ${res.status}`;
-}
-
 // Lee el nombre del archivo que manda el servidor (acepta tildes y ñ)
 function nombreDeDescarga(res: Response, porDefecto: string): string {
   const cabecera = res.headers.get("Content-Disposition") ?? "";
@@ -79,7 +68,12 @@ export default function Inicio() {
     <main className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
         <h1 className="text-2xl font-semibold">Firma App</h1>
-        <p className="mb-6 text-sm text-gray-500">Firma de documentos PDF · uso interno</p>
+        <p className="mb-6 text-sm text-gray-500">
+          Firma de documentos PDF · uso interno ·{" "}
+          <Link href="/verificar" className="text-blue-600 underline">
+            Verificar un documento
+          </Link>
+        </p>
         {sesion ? (
           <FormularioFirma sesion={sesion} onSalir={() => setSesion(null)} />
         ) : (
@@ -102,38 +96,18 @@ function Acceso({ onEntrar }: { onEntrar: (sesion: Sesion) => void }) {
     setError("");
     setEnviando(true);
     setLento(false);
-    const aviso = setTimeout(() => setLento(true), 2000);
-    const limite = Date.now() + 120_000; // esperar hasta 2 minutos a que despierte
     try {
-      for (;;) {
-        let res: Response | null = null;
-        try {
-          res = await fetch(`${API_URL}/verificar-acceso`, {
-            method: "POST",
-            headers: { "X-Clave-Acceso": clave },
-          });
-        } catch {
-          res = null; // el servidor aún no responde: se reintenta
-        }
-        // Mientras se enciende, Render puede responder 502/503/504: reintentar
-        const despertando = res === null || [502, 503, 504].includes(res.status);
-        if (despertando) {
-          if (Date.now() > limite) {
-            throw new Error("La aplicación no respondió. Revisa tu internet y vuelve a intentar.");
-          }
-          setLento(true);
-          await new Promise((r) => setTimeout(r, 3000));
-          continue;
-        }
-        if (!res!.ok) throw new Error(await leerError(res!));
-        const datos = await res!.json();
-        onEntrar({ clave, firmante: datos.firmante ?? null });
-        return;
-      }
+      const res = await pedirConReintentos(
+        `${API_URL}/verificar-acceso`,
+        { method: "POST", headers: { "X-Clave-Acceso": clave } },
+        () => setLento(true),
+      );
+      if (!res.ok) throw new Error(await leerError(res));
+      const datos = await res.json();
+      onEntrar({ clave, firmante: datos.firmante ?? null });
     } catch (err) {
       setError((err as Error).message);
     } finally {
-      clearTimeout(aviso);
       setEnviando(false);
       setLento(false);
     }
@@ -194,6 +168,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
     nombre: string;
     firmante: string;
     simple: boolean;
+    codigo: string | null;
   } | null>(null);
 
   const refCert = useRef<HTMLInputElement>(null);
@@ -318,6 +293,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
         nombre: nombreDeDescarga(res, "documento_firmado.pdf"),
         firmante: decodeURIComponent(res.headers.get("X-Firmante") ?? ""),
         simple: res.headers.get("X-Tipo-Firma") === "simple",
+        codigo: res.headers.get("X-Codigo-Verificacion"),
       });
 
       // Por seguridad: olvidar la contraseña y el certificado después de firmar
@@ -445,6 +421,15 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
         <div className="space-y-3">
           <Aviso tipo="ok">
             Documento firmado por <b>{resultado.firmante}</b>.
+            {resultado.codigo && (
+              <>
+                {" "}Cualquiera puede comprobarlo escaneando el QR o en{" "}
+                <Link href={`/verificar/${resultado.codigo}`} target="_blank" className="underline">
+                  este enlace
+                </Link>
+                .
+              </>
+            )}
           </Aviso>
           <a
             href={resultado.url}

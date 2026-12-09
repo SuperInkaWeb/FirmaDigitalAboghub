@@ -1,0 +1,275 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { API_URL, leerError, pedirConReintentos } from "../api";
+
+const MAX_PDF_MB = 10;
+
+type Registro = {
+  codigo: string;
+  firmante: string;
+  identificacion: string;
+  tipo: "simple" | "certificado";
+  documento: string;
+  lugar: string;
+  razon: string;
+  fecha: string;
+};
+
+type FirmaRevisada = {
+  firmante: string;
+  fecha: string | null;
+  estado: "valido" | "cambios" | "modificado";
+  detalle: string;
+  registro: Registro | null;
+};
+
+function formatoFecha(iso: string | null): string {
+  if (!iso) return "fecha desconocida";
+  return new Date(iso).toLocaleString("es-EC", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "America/Guayaquil",
+  });
+}
+
+function tipoTexto(tipo: Registro["tipo"]): string {
+  return tipo === "simple"
+    ? "Firma electrónica simple (no acreditada)"
+    : "Firma con certificado digital";
+}
+
+const colores = {
+  verde: "bg-green-50 text-green-800 ring-green-200",
+  amarillo: "bg-amber-50 text-amber-900 ring-amber-200",
+  rojo: "bg-red-50 text-red-800 ring-red-200",
+  gris: "bg-gray-50 text-gray-700 ring-gray-200",
+};
+
+function Caja({ color, children }: { color: keyof typeof colores; children: React.ReactNode }) {
+  return <div className={`rounded-lg px-4 py-3 text-sm ring-1 ${colores[color]}`}>{children}</div>;
+}
+
+function Espera({ lento, texto }: { lento: boolean; texto: string }) {
+  return (
+    <Caja color="gris">
+      <span className="inline-flex items-center gap-2">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent" />
+        {lento ? "Abriendo la aplicación... la primera vez puede tardar hasta un minuto." : texto}
+      </span>
+    </Caja>
+  );
+}
+
+export default function Verificador({ codigo }: { codigo: string | null }) {
+  const [registro, setRegistro] = useState<Registro | null>(null);
+  const [estadoRegistro, setEstadoRegistro] = useState<"cargando" | "ok" | "no_existe" | "error">(
+    "cargando",
+  );
+  const [lentoRegistro, setLentoRegistro] = useState(false);
+
+  const [revisando, setRevisando] = useState(false);
+  const [lentoPdf, setLentoPdf] = useState(false);
+  const [firmas, setFirmas] = useState<FirmaRevisada[] | null>(null);
+  const [errorPdf, setErrorPdf] = useState("");
+
+  // Si se llegó desde un QR, buscar la firma registrada con ese código
+  useEffect(() => {
+    if (!codigo) return;
+    let vigente = true;
+    pedirConReintentos(`${API_URL}/registro/${encodeURIComponent(codigo)}`, {}, () => {
+      if (vigente) setLentoRegistro(true);
+    })
+      .then(async (res) => {
+        if (!vigente) return;
+        if (res.status === 404) return setEstadoRegistro("no_existe");
+        if (!res.ok) return setEstadoRegistro("error");
+        setRegistro(await res.json());
+        setEstadoRegistro("ok");
+      })
+      .catch(() => vigente && setEstadoRegistro("error"));
+    return () => {
+      vigente = false;
+    };
+  }, [codigo]);
+
+  async function revisarPdf(archivo: File | undefined) {
+    setFirmas(null);
+    setErrorPdf("");
+    if (!archivo) return;
+    if (!archivo.name.toLowerCase().endsWith(".pdf")) return setErrorPdf("Elige un archivo .pdf");
+    if (archivo.size > MAX_PDF_MB * 1024 * 1024) {
+      return setErrorPdf(`El PDF supera ${MAX_PDF_MB} MB.`);
+    }
+    const datos = new FormData();
+    datos.append("pdf", archivo);
+    setRevisando(true);
+    setLentoPdf(false);
+    try {
+      const res = await pedirConReintentos(
+        `${API_URL}/verificar-pdf`,
+        { method: "POST", body: datos },
+        () => setLentoPdf(true),
+      );
+      if (!res.ok) throw new Error(await leerError(res));
+      setFirmas((await res.json()).firmas);
+    } catch (err) {
+      setErrorPdf((err as Error).message);
+    } finally {
+      setRevisando(false);
+    }
+  }
+
+  return (
+    <main className="flex flex-1 items-center justify-center p-4">
+      <div className="w-full max-w-2xl space-y-6 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
+        <div>
+          <h1 className="text-2xl font-semibold">Verificar documento</h1>
+          <p className="text-sm text-gray-500">
+            Firma App · comprueba quién firmó un PDF y si fue modificado después
+          </p>
+        </div>
+
+        {codigo && (
+          <section className="space-y-2">
+            <h2 className="font-medium">1. Firma del código QR</h2>
+            {estadoRegistro === "cargando" && (
+              <Espera lento={lentoRegistro} texto="Buscando la firma..." />
+            )}
+            {estadoRegistro === "no_existe" && (
+              <Caja color="rojo">
+                ❌ <b>No existe ninguna firma con este código.</b> El QR podría ser falso o estar mal
+                copiado.
+              </Caja>
+            )}
+            {estadoRegistro === "error" && (
+              <Caja color="amarillo">
+                No se pudo consultar el registro en este momento. Intenta de nuevo en un rato.
+              </Caja>
+            )}
+            {estadoRegistro === "ok" && registro && (
+              <Caja color="verde">
+                <p className="mb-2">
+                  ✅ <b>Esta firma está registrada en Firma App.</b>
+                </p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt className="font-medium">Firmado por:</dt>
+                  <dd>{registro.firmante}</dd>
+                  {registro.identificacion && (
+                    <>
+                      <dt className="font-medium">Identificación:</dt>
+                      <dd>{registro.identificacion}</dd>
+                    </>
+                  )}
+                  <dt className="font-medium">Fecha:</dt>
+                  <dd>{formatoFecha(registro.fecha)}</dd>
+                  {registro.lugar && (
+                    <>
+                      <dt className="font-medium">Lugar:</dt>
+                      <dd>{registro.lugar}</dd>
+                    </>
+                  )}
+                  {registro.razon && (
+                    <>
+                      <dt className="font-medium">Motivo:</dt>
+                      <dd>{registro.razon}</dd>
+                    </>
+                  )}
+                  <dt className="font-medium">Documento:</dt>
+                  <dd className="break-all">{registro.documento}</dd>
+                  <dt className="font-medium">Tipo:</dt>
+                  <dd>{tipoTexto(registro.tipo)}</dd>
+                </dl>
+              </Caja>
+            )}
+          </section>
+        )}
+
+        <section className="space-y-3">
+          <h2 className="font-medium">
+            {codigo ? "2. ¿El PDF que tienes es el original?" : "Sube el PDF que quieres comprobar"}
+          </h2>
+          <p className="text-sm text-gray-600">
+            Sube el archivo PDF y te diremos si sus firmas son auténticas y si alguien lo editó
+            después de firmarlo. El archivo solo se revisa y no se guarda.
+          </p>
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            onChange={(e) => revisarPdf(e.target.files?.[0])}
+            className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:font-medium file:text-white hover:file:bg-blue-700"
+          />
+          {revisando && <Espera lento={lentoPdf} texto="Revisando el documento..." />}
+          {errorPdf && <Caja color="rojo">{errorPdf}</Caja>}
+          {firmas && <Resultado firmas={firmas} codigo={codigo} />}
+        </section>
+
+        <p className="text-xs leading-relaxed text-gray-500">
+          Las firmas simples de Firma App no son firmas acreditadas. Las firmas hechas con un
+          certificado digital de Ecuador también se pueden comprobar en FirmaEC.{" "}
+          <Link href="/" className="underline">
+            Ir a Firma App
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}
+
+function Resultado({ firmas, codigo }: { firmas: FirmaRevisada[]; codigo: string | null }) {
+  if (firmas.length === 0) {
+    return (
+      <Caja color="rojo">
+        ❌ <b>Este PDF no tiene ninguna firma digital.</b> Si se ve un sello o un QR, es solo un
+        dibujo: la firma se borró (por ejemplo, al editarlo con otro programa) o nunca tuvo una.
+      </Caja>
+    );
+  }
+  const coincideCodigo = !codigo || firmas.some((f) => f.registro?.codigo === codigo);
+
+  return (
+    <div className="space-y-2">
+      {!coincideCodigo && (
+        <Caja color="rojo">
+          ❌ <b>Este PDF no es el documento del código QR.</b> Ninguna de sus firmas corresponde a
+          ese código: puede ser otro documento o una copia alterada.
+        </Caja>
+      )}
+      {firmas.map((f, i) => {
+        if (f.estado === "modificado") {
+          return (
+            <Caja key={i} color="rojo">
+              ❌ <b>Firma de {f.firmante || "desconocido"}: documento alterado.</b> {f.detalle}
+            </Caja>
+          );
+        }
+        if (f.estado === "cambios") {
+          return (
+            <Caja key={i} color="amarillo">
+              ⚠️ <b>Firma de {f.firmante}: el documento fue editado después de firmar.</b> La firma
+              es de la versión anterior; lo que se ve ahora incluye cambios posteriores.
+            </Caja>
+          );
+        }
+        if (f.registro) {
+          return (
+            <Caja key={i} color="verde">
+              ✅ <b>Documento auténtico.</b> Firmado en Firma App por <b>{f.registro.firmante}</b>{" "}
+              el {formatoFecha(f.registro.fecha)} ({tipoTexto(f.registro.tipo).toLowerCase()}).{" "}
+              {f.detalle}
+            </Caja>
+          );
+        }
+        return (
+          <Caja key={i} color="amarillo">
+            ⚠️ <b>Firma de {f.firmante}</b> ({formatoFecha(f.fecha)}): no fue modificada, pero{" "}
+            <b>no está registrada en Firma App</b>. Si se hizo con un certificado digital (por
+            ejemplo, desde FirmaEC), compruébala en FirmaEC. Si dice ser una firma de Firma App,
+            podría ser falsa.
+          </Caja>
+        );
+      })}
+    </div>
+  );
+}
