@@ -14,7 +14,7 @@ type Posicion =
   | "superior-derecha"
   | "superior-izquierda";
 
-type Firmante = { nombre: string; identificacion: string };
+type Firmante = { nombre: string; identificacion: string; lugar?: string };
 
 // Sesión: la clave y, si es un firmante registrado, sus datos (nombre fijo)
 type Sesion = { clave: string; firmante: Firmante | null };
@@ -120,7 +120,8 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
   const [pdf, setPdf] = useState<File | null>(null);
   const [certificado, setCertificado] = useState<File | null>(null);
   const [contrasena, setContrasena] = useState("");
-  const [lugar, setLugar] = useState("");
+  // El lugar viene ya escrito con el lugar habitual del firmante (se puede cambiar)
+  const [lugar, setLugar] = useState(sesion.firmante?.lugar ?? "");
   const [razon, setRazon] = useState("");
   const [pagina, setPagina] = useState("0");
   const [posicion, setPosicion] = useState<Posicion>("inferior-derecha");
