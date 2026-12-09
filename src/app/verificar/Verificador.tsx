@@ -151,7 +151,8 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
             {estadoRegistro === "ok" && registro && (
               <Caja color="verde">
                 <p className="mb-2">
-                  ✅ <b>Esta firma está registrada en Firma App.</b>
+                  ✅ <b>Esta firma existe en el registro de Firma App.</b> Estos son los datos del
+                  documento original:
                 </p>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                   <dt className="font-medium">Firmado por:</dt>
@@ -181,6 +182,14 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
                   <dt className="font-medium">Tipo:</dt>
                   <dd>{tipoTexto(registro.tipo)}</dd>
                 </dl>
+              </Caja>
+            )}
+            {estadoRegistro === "ok" && (
+              <Caja color="amarillo">
+                ⚠️ <b>Escanear el QR no comprueba que tu archivo no haya sido editado</b>: el QR
+                sigue igual aunque alguien cambie el PDF. Para saberlo, <b>sube el PDF aquí abajo</b>.
+                Si tienes el documento impreso, compara que el nombre, la fecha y el contenido
+                coincidan con estos datos.
               </Caja>
             )}
           </section>
