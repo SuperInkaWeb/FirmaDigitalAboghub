@@ -24,9 +24,32 @@ async function leerError(res: Response): Promise<string> {
   return `Error ${res.status}`;
 }
 
+// Lee el nombre del archivo que manda el servidor (acepta tildes y ñ)
+function nombreDeDescarga(res: Response, porDefecto: string): string {
+  const cabecera = res.headers.get("Content-Disposition") ?? "";
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cabecera)?.[1];
+  if (utf8) return decodeURIComponent(utf8);
+  return /filename="([^"]+)"/.exec(cabecera)?.[1] ?? porDefecto;
+}
+
+function descargar(archivo: Blob, nombre: string) {
+  const url = URL.createObjectURL(archivo);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export default function Inicio() {
   // La clave de acceso solo vive en memoria: al recargar la página se pide otra vez
   const [claveAcceso, setClaveAcceso] = useState<string | null>(null);
+  const [vista, setVista] = useState<"firmar" | "crear">("firmar");
+
+  const estiloPestana = (activa: boolean) =>
+    `flex-1 rounded-md px-3 py-2 text-sm font-medium ${
+      activa ? "bg-white shadow-sm ring-1 ring-gray-200" : "text-gray-500 hover:text-gray-700"
+    }`;
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
@@ -36,7 +59,25 @@ export default function Inicio() {
           Firma de PDF con tu certificado digital · uso interno
         </p>
         {claveAcceso ? (
-          <FormularioFirma claveAcceso={claveAcceso} onSalir={() => setClaveAcceso(null)} />
+          <>
+            <div className="mb-6 flex gap-1 rounded-lg bg-gray-100 p-1">
+              <button type="button" onClick={() => setVista("firmar")} className={estiloPestana(vista === "firmar")}>
+                Firmar documento
+              </button>
+              <button type="button" onClick={() => setVista("crear")} className={estiloPestana(vista === "crear")}>
+                No tengo certificado
+              </button>
+            </div>
+            {vista === "firmar" ? (
+              <FormularioFirma claveAcceso={claveAcceso} onSalir={() => setClaveAcceso(null)} />
+            ) : (
+              <CrearFirmaSimple
+                claveAcceso={claveAcceso}
+                onSalir={() => setClaveAcceso(null)}
+                onCreada={() => setVista("firmar")}
+              />
+            )}
+          </>
         ) : (
           <Acceso
             onEntrar={(clave) => {
@@ -113,12 +154,14 @@ function FormularioFirma({
   const [contrasena, setContrasena] = useState("");
   const [pagina, setPagina] = useState("0");
   const [posicion, setPosicion] = useState<Posicion>("inferior-derecha");
+  const [lugar, setLugar] = useState("");
   const [error, setError] = useState("");
   const [firmando, setFirmando] = useState(false);
   const [resultado, setResultado] = useState<{
     url: string;
     nombre: string;
     firmante: string;
+    simple: boolean;
   } | null>(null);
 
   const refCert = useRef<HTMLInputElement>(null);
@@ -160,6 +203,7 @@ function FormularioFirma({
     datos.append("contrasena", contrasena);
     datos.append("pagina", pagina);
     datos.append("posicion", posicion);
+    datos.append("lugar", lugar);
 
     setFirmando(true);
     try {
@@ -175,10 +219,10 @@ function FormularioFirma({
       if (!res.ok) throw new Error(await leerError(res));
 
       const archivo = await res.blob();
-      const disposicion = res.headers.get("Content-Disposition") ?? "";
-      const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? "documento_firmado.pdf";
+      const nombre = nombreDeDescarga(res, "documento_firmado.pdf");
       const firmante = decodeURIComponent(res.headers.get("X-Firmante") ?? "");
-      setResultado({ url: URL.createObjectURL(archivo), nombre, firmante });
+      const simple = res.headers.get("X-Tipo-Firma") === "simple";
+      setResultado({ url: URL.createObjectURL(archivo), nombre, firmante, simple });
 
       // Por seguridad: olvidar la contraseña y el certificado después de firmar
       setContrasena("");
@@ -257,6 +301,18 @@ function FormularioFirma({
         </label>
       </div>
 
+      <label className="block">
+        <span className="text-sm font-medium">Lugar (opcional)</span>
+        <input
+          type="text"
+          value={lugar}
+          onChange={(e) => setLugar(e.target.value)}
+          placeholder="Ej.: Quito, Ecuador"
+          maxLength={60}
+          className={estiloCampo}
+        />
+      </label>
+
       {error && <Aviso tipo="error">{error}</Aviso>}
 
       <button
@@ -272,6 +328,13 @@ function FormularioFirma({
           <Aviso tipo="ok">
             Documento firmado por <b>{resultado.firmante}</b>.
           </Aviso>
+          {resultado.simple && (
+            <Aviso tipo="alerta">
+              Esta es una <b>firma electrónica simple (no acreditada)</b>. El sello y el QR lo
+              indican. No saldrá válida en FirmaEC, porque el certificado no lo emitió una entidad
+              certificadora acreditada.
+            </Aviso>
+          )}
           <a
             href={resultado.url}
             download={resultado.nombre}
@@ -293,10 +356,193 @@ function FormularioFirma({
   );
 }
 
-function Aviso({ tipo, children }: { tipo: "error" | "ok"; children: React.ReactNode }) {
-  const estilo =
-    tipo === "error"
-      ? "bg-red-50 text-red-700 ring-red-200"
-      : "bg-green-50 text-green-700 ring-green-200";
-  return <div className={`rounded-lg px-3 py-2 text-sm ring-1 ${estilo}`}>{children}</div>;
+function CrearFirmaSimple({
+  claveAcceso,
+  onSalir,
+  onCreada,
+}: {
+  claveAcceso: string;
+  onSalir: () => void;
+  onCreada: () => void;
+}) {
+  const [nombre, setNombre] = useState("");
+  const [identificacion, setIdentificacion] = useState("");
+  const [correo, setCorreo] = useState("");
+  const [contrasena, setContrasena] = useState("");
+  const [repetir, setRepetir] = useState("");
+  const [acepto, setAcepto] = useState(false);
+  const [error, setError] = useState("");
+  const [creando, setCreando] = useState(false);
+  const [creada, setCreada] = useState("");
+
+  async function crear(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (contrasena.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
+    if (contrasena !== repetir) return setError("Las contraseñas no coinciden.");
+    if (!acepto) return setError("Debes aceptar la declaración.");
+
+    const datos = new FormData();
+    datos.append("nombre", nombre);
+    datos.append("identificacion", identificacion);
+    datos.append("correo", correo);
+    datos.append("contrasena", contrasena);
+    datos.append("acepto", "true");
+
+    setCreando(true);
+    try {
+      const res = await fetch(`${API_URL}/crear-certificado`, {
+        method: "POST",
+        headers: { "X-Clave-Acceso": claveAcceso },
+        body: datos,
+      });
+      if (res.status === 401) {
+        onSalir();
+        return;
+      }
+      if (!res.ok) throw new Error(await leerError(res));
+      const nombreArchivo = nombreDeDescarga(res, "firma_simple.p12");
+      descargar(await res.blob(), nombreArchivo);
+      setCreada(nombreArchivo);
+      setContrasena("");
+      setRepetir("");
+    } catch (err) {
+      setError(
+        err instanceof TypeError
+          ? "No se pudo conectar con el servidor. Reintenta en un momento."
+          : (err as Error).message,
+      );
+    } finally {
+      setCreando(false);
+    }
+  }
+
+  const estiloCampo =
+    "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none";
+
+  if (creada) {
+    return (
+      <div className="space-y-4">
+        <Aviso tipo="ok">
+          Tu firma simple se descargó como <b>{creada}</b>. Guárdala en un lugar seguro y no la
+          compartas. Para firmar, úsala junto con la contraseña que acabas de crear.
+        </Aviso>
+        <button
+          type="button"
+          onClick={onCreada}
+          className="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700"
+        >
+          Ir a firmar un documento
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={crear} className="space-y-4" autoComplete="off">
+      <Aviso tipo="alerta">
+        Esto crea una <b>firma electrónica simple, NO acreditada</b>, para quien todavía no tiene
+        un certificado de una entidad certificadora. El sello y el QR dirán que es no acreditada y{" "}
+        <b>no saldrá válida en FirmaEC</b>. Solo el propio titular debe crearla.
+      </Aviso>
+
+      <label className="block">
+        <span className="text-sm font-medium">Nombre completo</span>
+        <input
+          type="text"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          placeholder="Nombres y apellidos"
+          maxLength={100}
+          className={estiloCampo}
+          required
+        />
+      </label>
+      <label className="block">
+        <span className="text-sm font-medium">Cédula, DNI o pasaporte</span>
+        <input
+          type="text"
+          value={identificacion}
+          onChange={(e) => setIdentificacion(e.target.value)}
+          maxLength={30}
+          className={estiloCampo}
+          required
+        />
+      </label>
+      <label className="block">
+        <span className="text-sm font-medium">Correo (opcional)</span>
+        <input
+          type="email"
+          value={correo}
+          onChange={(e) => setCorreo(e.target.value)}
+          maxLength={100}
+          className={estiloCampo}
+        />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="text-sm font-medium">Contraseña nueva</span>
+          <input
+            type="password"
+            value={contrasena}
+            onChange={(e) => setContrasena(e.target.value)}
+            autoComplete="new-password"
+            className={estiloCampo}
+            required
+          />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium">Repetir contraseña</span>
+          <input
+            type="password"
+            value={repetir}
+            onChange={(e) => setRepetir(e.target.value)}
+            autoComplete="new-password"
+            className={estiloCampo}
+            required
+          />
+        </label>
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={acepto}
+          onChange={(e) => setAcepto(e.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          Declaro que soy la persona cuyos datos escribí, que creo esta firma para mí y que entiendo
+          que es una firma simple, no acreditada.
+        </span>
+      </label>
+
+      {error && <Aviso tipo="error">{error}</Aviso>}
+
+      <button
+        type="submit"
+        disabled={creando}
+        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+      >
+        {creando ? "Creando..." : "Crear mi firma simple"}
+      </button>
+      <p className="text-xs leading-relaxed text-gray-500">
+        La firma se crea y se descarga en tu computadora. El servidor no la guarda.
+      </p>
+    </form>
+  );
+}
+
+function Aviso({
+  tipo,
+  children,
+}: {
+  tipo: "error" | "ok" | "alerta";
+  children: React.ReactNode;
+}) {
+  const estilos = {
+    error: "bg-red-50 text-red-700 ring-red-200",
+    ok: "bg-green-50 text-green-700 ring-green-200",
+    alerta: "bg-amber-50 text-amber-800 ring-amber-200",
+  };
+  return <div className={`rounded-lg px-3 py-2 text-sm ring-1 ${estilos[tipo]}`}>{children}</div>;
 }
