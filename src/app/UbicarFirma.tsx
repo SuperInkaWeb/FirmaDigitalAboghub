@@ -15,12 +15,13 @@ export type Ubicacion = { pagina: number; x: number; y: number };
 
 type Props = {
   archivo: File;
-  nombre: string;
+  // Imagen real del sello (la genera el servidor), para que la vista previa sea idéntica
+  imagenSello: string | null;
   tamano: Tamano;
   onCambio: (ubicacion: Ubicacion) => void;
 };
 
-export default function UbicarFirma({ archivo, nombre, tamano, onCambio }: Props) {
+export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: Props) {
   const [documento, setDocumento] = useState<PDFDocumentProxy | null>(null);
   const [pagina, setPagina] = useState(1);
   const [vista, setVista] = useState<{ viewport: PageViewport; escala: number } | null>(null);
@@ -168,7 +169,7 @@ export default function UbicarFirma({ archivo, nombre, tamano, onCambio }: Props
         <canvas ref={refCanvas} className="block" />
         {vista && (
           <div
-            className="absolute flex cursor-move items-center gap-[4%] rounded-sm bg-white/80 outline-2 outline-dashed outline-blue-500"
+            className="absolute flex cursor-move items-center rounded-sm outline-2 outline-dashed outline-blue-500"
             style={{
               left: actual.left * escala,
               top: actual.top * escala,
@@ -190,33 +191,18 @@ export default function UbicarFirma({ archivo, nombre, tamano, onCambio }: Props
               arrastre.current = null;
             }}
           >
-            <MiniQR lado={altoPx} />
-            <div className="min-w-0 overflow-hidden font-mono leading-tight text-black">
-              <div style={{ fontSize: altoPx * 0.11 }}>Firmado electrónicamente por:</div>
-              <div className="font-bold" style={{ fontSize: altoPx * 0.17 }}>
-                {nombre}
-              </div>
-            </div>
+            {imagenSello ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imagenSello} alt="Firma" draggable={false} className="h-full w-full" />
+            ) : (
+              <span className="w-full text-center text-xs text-blue-700">Firma</span>
+            )}
           </div>
         )}
       </div>
       <p className="text-xs text-gray-500">
-        Esta es una vista previa: el QR real y la fecha se ponen al firmar.
+        Vista previa: al firmar, el QR lleva los datos reales y la hora exacta.
       </p>
     </div>
-  );
-}
-
-// Dibujo de un QR de muestra (solo para la vista previa)
-function MiniQR({ lado }: { lado: number }) {
-  return (
-    <svg width={lado} height={lado} viewBox="0 0 7 7" className="shrink-0" aria-hidden>
-      <rect width="7" height="7" fill="white" />
-      <path
-        d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0z M1 1v1h1V1zM5 1v1h1V1zM1 5v1h1V5z M4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"
-        fill="black"
-        fillRule="evenodd"
-      />
-    </svg>
   );
 }

@@ -130,6 +130,32 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
   } | null>(null);
 
   const refCert = useRef<HTMLInputElement>(null);
+  const [imagenSello, setImagenSello] = useState<string | null>(null);
+
+  // Pedir al servidor la imagen real del sello (se actualiza si cambia el lugar)
+  useEffect(() => {
+    let url: string | null = null;
+    const espera = setTimeout(async () => {
+      try {
+        const datos = new FormData();
+        datos.append("lugar", lugar);
+        const res = await fetch(`${API_URL}/vista-sello`, {
+          method: "POST",
+          headers: { "X-Clave-Acceso": sesion.clave },
+          body: datos,
+        });
+        if (!res.ok) return;
+        url = URL.createObjectURL(await res.blob());
+        setImagenSello(url);
+      } catch {
+        /* sin vista previa: se muestra un recuadro simple */
+      }
+    }, 400);
+    return () => {
+      clearTimeout(espera);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [lugar, sesion.clave]);
 
   // Liberar el PDF firmado de la memoria del navegador cuando ya no se usa
   useEffect(() => {
@@ -301,7 +327,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
       {pdf && (
         <UbicarFirma
           archivo={pdf}
-          nombre={sesion.firmante?.nombre ?? "TU NOMBRE"}
+          imagenSello={imagenSello}
           tamano={tamano}
           onCambio={setUbicacion}
         />
