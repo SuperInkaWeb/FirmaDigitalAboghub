@@ -2,18 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Cuenta from "./Cuenta";
+import Cuenta, { type SesionCuenta } from "./Cuenta";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
-import { API_URL, leerError, pedirConReintentos } from "./api";
+import { API_URL, leerError } from "./api";
 
 const MAX_PDF_MB = 10;
 const MAX_CERT_KB = 100;
-
-type Firmante = { nombre: string; identificacion: string; lugar?: string };
-
-// Sesión: la cabecera que identifica a la persona (clave o Auth0) y, si firma
-// con firma simple, sus datos (nombre fijo)
-type Sesion = { cabeceras: Record<string, string>; firmante: Firmante | null };
 
 // Pregunta al navegador dónde está la persona (pide permiso) y convierte
 // las coordenadas en "Ciudad, País" con OpenStreetMap (servicio gratuito).
@@ -57,11 +51,8 @@ const estiloBotonAzul =
   "w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50";
 
 export default function Inicio() {
-  // La sesión solo vive en memoria: al recargar la página se pide la clave otra vez
-  const [sesion, setSesion] = useState<Sesion | null>(null);
-
   // Despertar el servidor apenas se abre la página (en el plan gratis de Render
-  // se "duerme"): así ya está encendido cuando la persona termina de escribir la clave.
+  // se "duerme"): así ya está encendido cuando la persona inicia sesión.
   useEffect(() => {
     fetch(`${API_URL}/salud`).catch(() => {});
   }, []);
@@ -76,93 +67,21 @@ export default function Inicio() {
             Verificar un documento
           </Link>
         </p>
-        {sesion ? (
-          <FormularioFirma sesion={sesion} onSalir={() => setSesion(null)} />
-        ) : (
-          <Cuenta
-            formulario={(cuenta, salir) => <FormularioFirma sesion={cuenta} onSalir={salir} />}
-          >
-            <Acceso onEntrar={setSesion} />
-          </Cuenta>
-        )}
+        <Cuenta formulario={(sesion, salir) => <FormularioFirma sesion={sesion} onSalir={salir} />} />
       </div>
     </main>
   );
 }
 
-function Acceso({ onEntrar }: { onEntrar: (sesion: Sesion) => void }) {
-  const [clave, setClave] = useState("");
-  const [error, setError] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  // true si el servidor tarda (se está despertando): se muestra "Abriendo la aplicación..."
-  const [lento, setLento] = useState(false);
-
-  async function entrar(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setEnviando(true);
-    setLento(false);
-    try {
-      const res = await pedirConReintentos(
-        `${API_URL}/verificar-acceso`,
-        { method: "POST", headers: { "X-Clave-Acceso": clave } },
-        () => setLento(true),
-      );
-      if (!res.ok) throw new Error(await leerError(res));
-      const datos = await res.json();
-      onEntrar({ cabeceras: { "X-Clave-Acceso": clave }, firmante: datos.firmante ?? null });
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setEnviando(false);
-      setLento(false);
-    }
-  }
-
-  return (
-    <form onSubmit={entrar} className="space-y-4">
-      <label className="block">
-        <span className="text-sm font-medium">Clave de acceso</span>
-        <input
-          type="password"
-          value={clave}
-          onChange={(e) => setClave(e.target.value)}
-          className={estiloCampo}
-          autoFocus
-          required
-        />
-      </label>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      <button type="submit" disabled={enviando || !clave} className={estiloBotonAzul}>
-        {enviando ? (
-          <span className="inline-flex items-center gap-2">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            {lento ? "Abriendo la aplicación..." : "Verificando..."}
-          </span>
-        ) : (
-          "Entrar"
-        )}
-      </button>
-      {enviando && lento && (
-        <p className="text-center text-sm text-gray-500">
-          Conectando con la aplicación. La primera vez puede tardar hasta un minuto, no cierres la
-          página.
-        </p>
-      )}
-    </form>
-  );
-}
-
-function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => void }) {
-  // Firmante registrado: firma simple con su nombre fijo, sin certificado.
-  // Clave general: firma con un certificado digital (.p12 / .pfx).
-  const usaCertificado = sesion.firmante === null;
+function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: () => void }) {
+  // Firma simple (nombre fijo de la cuenta) o con certificado digital (.p12 / .pfx)
+  const [usaCertificado, setUsaCertificado] = useState(false);
 
   const [pdf, setPdf] = useState<File | null>(null);
   const [certificado, setCertificado] = useState<File | null>(null);
   const [contrasena, setContrasena] = useState("");
   // El lugar viene ya escrito con el lugar habitual del firmante (se puede cambiar)
-  const [lugar, setLugar] = useState(sesion.firmante?.lugar ?? "");
+  const [lugar, setLugar] = useState("");
   const [estadoLugar, setEstadoLugar] = useState("");
   const [razon, setRazon] = useState("");
   const [tamano, setTamano] = useState<Tamano>("pequeno");
@@ -214,6 +133,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
       try {
         const datos = new FormData();
         datos.append("lugar", lugar);
+        datos.append("con_certificado", String(usaCertificado));
         const res = await fetch(`${API_URL}/vista-sello`, {
           method: "POST",
           headers: sesion.cabeceras,
@@ -230,7 +150,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
       clearTimeout(espera);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [lugar, sesion.cabeceras]);
+  }, [lugar, usaCertificado, sesion.cabeceras]);
 
   // Liberar el PDF firmado de la memoria del navegador cuando ya no se usa
   useEffect(() => {
@@ -319,7 +239,23 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
 
   return (
     <form onSubmit={firmar} className="space-y-4" autoComplete="off">
-      {sesion.firmante && (
+      <label className="block">
+        <span className="text-sm font-medium">Tipo de firma</span>
+        <select
+          value={usaCertificado ? "certificado" : "simple"}
+          onChange={(e) => {
+            setUsaCertificado(e.target.value === "certificado");
+            setCertificado(null);
+            setContrasena("");
+          }}
+          className={estiloCampo}
+        >
+          <option value="simple">Firma simple</option>
+          <option value="certificado">Con mi certificado digital</option>
+        </select>
+      </label>
+
+      {!usaCertificado && (
         <div className="rounded-lg bg-gray-50 px-4 py-3 ring-1 ring-gray-200">
           <p className="text-xs text-gray-500">Firmarás como</p>
           <p className="font-semibold">{sesion.firmante.nombre}</p>

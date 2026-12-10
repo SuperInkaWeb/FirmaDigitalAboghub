@@ -51,10 +51,8 @@ function iniciarAuth0() {
 
 export default function Cuenta({
   formulario,
-  children,
 }: {
   formulario: (sesion: SesionCuenta, salir: () => void) => ReactNode;
-  children: ReactNode; // lo que se ve sin sesión (la entrada con clave)
 }) {
   const [auth0, setAuth0] = useState<Auth0Client | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -90,7 +88,9 @@ export default function Cuenta({
       .catch((e) => setError((e as Error).message));
   }, [recibir]);
 
-  if (!DOMINIO || !CLIENT_ID) return children;
+  if (!DOMINIO || !CLIENT_ID) {
+    return <p className="text-sm text-red-700">El inicio de sesión no está configurado.</p>;
+  }
 
   const salir = () => auth0?.logout({ logoutParams: { returnTo: window.location.origin } });
 
@@ -106,8 +106,6 @@ export default function Cuenta({
           Iniciar sesión
         </button>
         {error && <p className="text-sm text-red-700">{error}</p>}
-        <p className="text-center text-xs text-gray-400">o entra con tu clave</p>
-        {children}
       </div>
     );
   }
