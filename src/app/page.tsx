@@ -69,7 +69,7 @@ export default function Inicio() {
             </svg>
           </span>
           <h1 className="text-2xl font-semibold">Firma App</h1>
-          <p className="text-sm text-gray-500">Firma de documentos PDF · uso interno</p>
+          <p className="text-sm text-gray-500">Firma de documentos PDF</p>
         </header>
         <Cuenta formulario={(sesion, salir) => <FormularioFirma sesion={sesion} onSalir={salir} />} />
       </div>

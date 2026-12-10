@@ -8,7 +8,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Firma App - uso interno",
+  title: "Firma App",
   description: "Firma de documentos PDF con certificado digital",
   robots: { index: false, follow: false },
 };
