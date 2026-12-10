@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
 
@@ -117,14 +117,16 @@ export default function Cuenta({
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!datos && !error && <p className="text-sm text-gray-500">Abriendo tu cuenta...</p>}
       {datos && (
-        <p className="text-sm text-gray-600">
-          {datos.correo} · <b>{NOMBRE_ROL[datos.rol]}</b>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-gray-600">
+            {datos.correo} · <b>{NOMBRE_ROL[datos.rol]}</b>
+          </p>
+          {datos.rol !== "usuario" && (
+            <Usuarios token={token} puedeCambiar={datos.rol === "super_admin"} />
+          )}
+        </div>
       )}
       {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}
-      {datos && datos.rol !== "usuario" && (
-        <Usuarios token={token} puedeCambiar={datos.rol === "super_admin"} />
-      )}
       {sesion ? (
         formulario(sesion, salir)
       ) : (
@@ -198,9 +200,11 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
   );
 }
 
-function Usuarios({ token, puedeCambiar }: { token: string; puedeCambiar: boolean }) {
+export function Usuarios({ token, puedeCambiar }: { token: string; puedeCambiar: boolean }) {
   const [lista, setLista] = useState<Datos[] | null>(null);
   const [error, setError] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const ventana = useRef<HTMLDialogElement>(null);
 
   const cargar = useCallback(async () => {
     const res = await fetch(`${API_URL}/usuarios`, {
@@ -228,38 +232,85 @@ function Usuarios({ token, puedeCambiar }: { token: string; puedeCambiar: boolea
     }
   }
 
+  function abrir() {
+    setError("");
+    setBusqueda("");
+    ventana.current?.showModal();
+    cargar().catch((err) => setError((err as Error).message));
+  }
+
+  const buscado = busqueda.trim().toLowerCase();
+  const visibles = lista?.filter((u) =>
+    `${u.nombre} ${u.dni} ${u.correo}`.toLowerCase().includes(buscado),
+  );
+
   return (
-    <details
-      className="rounded-lg px-4 py-3 ring-1 ring-gray-200"
-      onToggle={(e) => {
-        if (e.currentTarget.open) cargar().catch((err) => setError((err as Error).message));
-      }}
-    >
-      <summary className="cursor-pointer text-sm font-medium">Usuarios registrados</summary>
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-      {lista?.length === 0 && <p className="mt-2 text-sm text-gray-500">Todavía no hay usuarios.</p>}
-      <ul className="mt-2 divide-y divide-gray-100">
-        {lista?.map((u) => (
-          <li key={u.correo} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span>
-              <b>{u.nombre}</b> · {u.dni}
-              <span className="block text-gray-500">{u.correo}</span>
-            </span>
-            {puedeCambiar && u.rol !== "super_admin" ? (
-              <select
-                value={u.rol}
-                onChange={(e) => cambiar(u.correo, e.target.value)}
-                className="rounded-lg border border-gray-300 px-2 py-1"
-              >
-                <option value="usuario">Usuario</option>
-                <option value="admin">Administrador</option>
-              </select>
-            ) : (
-              <span className="text-gray-500">{NOMBRE_ROL[u.rol]}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <>
+      <button
+        type="button"
+        onClick={abrir}
+        className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-100"
+      >
+        👥 Usuarios
+      </button>
+      <dialog
+        ref={ventana}
+        aria-label="Usuarios registrados"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close(); // clic fuera de la ventana
+        }}
+        className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-black/40"
+      >
+        <div className="flex max-h-[80vh] flex-col p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">
+              Usuarios registrados{lista ? ` (${lista.length})` : ""}
+            </h2>
+            <button
+              type="button"
+              onClick={() => ventana.current?.close()}
+              aria-label="Cerrar"
+              className="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100"
+            >
+              ✕
+            </button>
+          </div>
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por nombre, DNI o correo"
+            className={estiloCampo}
+          />
+          {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+          {!lista && !error && <p className="mt-3 text-sm text-gray-500">Cargando...</p>}
+          {visibles?.length === 0 && (
+            <p className="mt-3 text-sm text-gray-500">No hay usuarios que mostrar.</p>
+          )}
+          <ul className="mt-2 min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto">
+            {visibles?.map((u) => (
+              <li key={u.correo} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 break-words">
+                  <b>{u.nombre}</b> · {u.dni}
+                  <span className="block text-gray-500">{u.correo}</span>
+                </span>
+                {puedeCambiar && u.rol !== "super_admin" ? (
+                  <select
+                    value={u.rol}
+                    onChange={(e) => cambiar(u.correo, e.target.value)}
+                    className="rounded-lg border border-gray-300 px-2 py-1"
+                  >
+                    <option value="usuario">Usuario</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                ) : (
+                  <span className="text-gray-500">{NOMBRE_ROL[u.rol]}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </dialog>
+    </>
   );
 }
