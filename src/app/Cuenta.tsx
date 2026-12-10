@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
 
@@ -24,6 +25,9 @@ const estiloCampo =
   "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none";
 const estiloBoton =
   "w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50";
+
+const estiloSecundario =
+  "rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100";
 
 // Un solo cliente por página: la respuesta de Auth0 solo se puede leer una vez
 let cliente: Promise<{ auth0: Auth0Client; token: string | null }> | null = null;
@@ -101,11 +105,17 @@ export default function Cuenta({
           type="button"
           disabled={!auth0}
           onClick={() => auth0?.loginWithRedirect()}
-          className={estiloBoton}
+          className={`${estiloBoton} py-3 text-lg shadow-sm`}
         >
-          Iniciar sesión
+          🔐 Iniciar sesión
         </button>
         {error && <p className="text-sm text-red-700">{error}</p>}
+        <p className="border-t border-gray-200 pt-4 text-center text-xs text-gray-500">
+          ¿Solo quieres comprobar si un documento es auténtico?
+        </p>
+        <Link href="/verificar" className={`${estiloSecundario} block px-4 py-2.5 text-center`}>
+          🔍 Verificar un documento
+        </Link>
       </div>
     );
   }
@@ -119,9 +129,14 @@ export default function Cuenta({
           <p className="text-sm text-gray-600">
             {datos.correo} · <b>{NOMBRE_ROL[datos.rol]}</b>
           </p>
-          {datos.rol !== "usuario" && (
-            <Usuarios token={token} puedeCambiar={datos.rol === "super_admin"} />
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Link href="/verificar" className={`${estiloSecundario} px-3 py-1.5`}>
+              🔍 Verificar un documento
+            </Link>
+            {datos.rol !== "usuario" && (
+              <Usuarios token={token} puedeCambiar={datos.rol === "super_admin"} />
+            )}
+          </div>
         </div>
       )}
       {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}

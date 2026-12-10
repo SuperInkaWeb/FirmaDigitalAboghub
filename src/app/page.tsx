@@ -58,15 +58,19 @@ export default function Inicio() {
   }, []);
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
-        <h1 className="text-2xl font-semibold">Firma App</h1>
-        <p className="mb-6 text-sm text-gray-500">
-          Firma de documentos PDF · uso interno ·{" "}
-          <Link href="/verificar" className="text-blue-600 underline">
-            Verificar un documento
-          </Link>
-        </p>
+    <main className="flex flex-1 items-center justify-center bg-gradient-to-b from-blue-50 to-gray-100 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg ring-1 ring-gray-200 has-[form]:max-w-2xl">
+        <header className="mb-6 flex flex-col items-center text-center">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5" />
+              <path d="m8.5 15 2.5 2.5 4.5-5" />
+            </svg>
+          </span>
+          <h1 className="text-2xl font-semibold">Firma App</h1>
+          <p className="text-sm text-gray-500">Firma de documentos PDF · uso interno</p>
+        </header>
         <Cuenta formulario={(sesion, salir) => <FormularioFirma sesion={sesion} onSalir={salir} />} />
       </div>
     </main>
