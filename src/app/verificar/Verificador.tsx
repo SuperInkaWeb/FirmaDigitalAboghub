@@ -73,6 +73,8 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
   const [lentoPdf, setLentoPdf] = useState(false);
   const [firmas, setFirmas] = useState<FirmaRevisada[] | null>(null);
   const [errorPdf, setErrorPdf] = useState("");
+  const [nombreArchivo, setNombreArchivo] = useState("");
+  const [arrastrando, setArrastrando] = useState(false);
 
   // Si se llegó desde un QR, buscar la firma registrada con ese código
   useEffect(() => {
@@ -98,6 +100,7 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
     setFirmas(null);
     setErrorPdf("");
     if (!archivo) return;
+    setNombreArchivo(archivo.name);
     if (!archivo.name.toLowerCase().endsWith(".pdf")) return setErrorPdf("Elige un archivo .pdf");
     if (archivo.size > MAX_PDF_MB * 1024 * 1024) {
       return setErrorPdf(`El PDF supera ${MAX_PDF_MB} MB.`);
@@ -122,14 +125,18 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-2xl space-y-6 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
-        <div>
+    <main className="flex flex-1 items-center justify-center bg-gradient-to-b from-blue-50 to-gray-100 p-4">
+      <div className="w-full max-w-xl space-y-6 rounded-2xl bg-white p-8 shadow-lg ring-1 ring-gray-200">
+        <header className="flex flex-col items-center text-center">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8" aria-hidden="true">
+              <path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </span>
           <h1 className="text-2xl font-semibold">Verificar documento</h1>
-          <p className="text-sm text-gray-500">
-            Firma App · comprueba quién firmó un PDF y si fue modificado después
-          </p>
-        </div>
+          <p className="text-sm text-gray-500">Comprueba quién firmó un PDF y si fue modificado después</p>
+        </header>
 
         {codigo && (
           <section className="space-y-2">
@@ -199,16 +206,39 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
           <h2 className="font-medium">
             {codigo ? "2. ¿El PDF que tienes es el original?" : "Sube el PDF que quieres comprobar"}
           </h2>
-          <p className="text-sm text-gray-600">
-            Sube el archivo PDF y te diremos si sus firmas son auténticas y si alguien lo editó
-            después de firmarlo. El archivo solo se revisa y no se guarda.
-          </p>
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            onChange={(e) => revisarPdf(e.target.files?.[0])}
-            className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:font-medium file:text-white hover:file:bg-blue-700"
-          />
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setArrastrando(true);
+            }}
+            onDragLeave={() => setArrastrando(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setArrastrando(false);
+              revisarPdf(e.dataTransfer.files[0]);
+            }}
+            className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center focus-within:ring-2 focus-within:ring-blue-500 hover:border-blue-400 hover:bg-blue-50 ${
+              arrastrando ? "border-blue-500 bg-blue-50" : "border-gray-300"
+            }`}
+          >
+            <span className="text-3xl" aria-hidden="true">📄</span>
+            <span className="text-sm text-gray-600">Arrastra tu PDF aquí o</span>
+            <span className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white">
+              Seleccionar archivo
+            </span>
+            <span className="max-w-full break-all text-xs text-gray-500">
+              {nombreArchivo || `Máximo ${MAX_PDF_MB} MB. El archivo solo se revisa, no se guarda.`}
+            </span>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(e) => {
+                revisarPdf(e.target.files?.[0]);
+                e.target.value = ""; // permite volver a revisar el mismo archivo
+              }}
+              className="sr-only"
+            />
+          </label>
           {revisando && <Espera lento={lentoPdf} texto="Revisando el documento..." />}
           {errorPdf && <Caja color="rojo">{errorPdf}</Caja>}
           {firmas && <Resultado firmas={firmas} codigo={codigo} />}
@@ -216,11 +246,14 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
 
         <p className="text-xs leading-relaxed text-gray-500">
           Las firmas simples de Firma App no son firmas acreditadas. Las firmas hechas con un
-          certificado digital de Ecuador también se pueden comprobar en FirmaEC.{" "}
-          <Link href="/" className="underline">
-            Ir a Firma App
-          </Link>
+          certificado digital de Ecuador también se pueden comprobar en FirmaEC.
         </p>
+        <Link
+          href="/"
+          className="block rounded-lg border border-gray-300 px-4 py-2.5 text-center text-sm font-medium text-gray-700 hover:bg-gray-100"
+        >
+          ← Volver al inicio
+        </Link>
       </div>
     </main>
   );
