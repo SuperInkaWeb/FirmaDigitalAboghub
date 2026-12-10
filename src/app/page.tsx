@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Cuenta from "./Cuenta";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
 import { API_URL, leerError, pedirConReintentos } from "./api";
 
@@ -10,8 +11,9 @@ const MAX_CERT_KB = 100;
 
 type Firmante = { nombre: string; identificacion: string; lugar?: string };
 
-// Sesión: la clave y, si es un firmante registrado, sus datos (nombre fijo)
-type Sesion = { clave: string; firmante: Firmante | null };
+// Sesión: la cabecera que identifica a la persona (clave o Auth0) y, si firma
+// con firma simple, sus datos (nombre fijo)
+type Sesion = { cabeceras: Record<string, string>; firmante: Firmante | null };
 
 // Pregunta al navegador dónde está la persona (pide permiso) y convierte
 // las coordenadas en "Ciudad, País" con OpenStreetMap (servicio gratuito).
@@ -77,7 +79,11 @@ export default function Inicio() {
         {sesion ? (
           <FormularioFirma sesion={sesion} onSalir={() => setSesion(null)} />
         ) : (
-          <Acceso onEntrar={setSesion} />
+          <Cuenta
+            formulario={(cuenta, salir) => <FormularioFirma sesion={cuenta} onSalir={salir} />}
+          >
+            <Acceso onEntrar={setSesion} />
+          </Cuenta>
         )}
       </div>
     </main>
@@ -104,7 +110,7 @@ function Acceso({ onEntrar }: { onEntrar: (sesion: Sesion) => void }) {
       );
       if (!res.ok) throw new Error(await leerError(res));
       const datos = await res.json();
-      onEntrar({ clave, firmante: datos.firmante ?? null });
+      onEntrar({ cabeceras: { "X-Clave-Acceso": clave }, firmante: datos.firmante ?? null });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -210,7 +216,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
         datos.append("lugar", lugar);
         const res = await fetch(`${API_URL}/vista-sello`, {
           method: "POST",
-          headers: { "X-Clave-Acceso": sesion.clave },
+          headers: sesion.cabeceras,
           body: datos,
         });
         if (!res.ok) return;
@@ -224,7 +230,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
       clearTimeout(espera);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [lugar, sesion.clave]);
+  }, [lugar, sesion.cabeceras]);
 
   // Liberar el PDF firmado de la memoria del navegador cuando ya no se usa
   useEffect(() => {
@@ -278,7 +284,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: Sesion; onSalir: () => v
     try {
       const res = await fetch(`${API_URL}/firmar`, {
         method: "POST",
-        headers: { "X-Clave-Acceso": sesion.clave },
+        headers: sesion.cabeceras,
         body: datos,
       });
       if (res.status === 401) {
