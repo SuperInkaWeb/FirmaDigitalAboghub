@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
@@ -9,13 +9,13 @@ const DOMINIO = process.env.NEXT_PUBLIC_AUTH0_DOMAIN ?? "";
 const CLIENT_ID = process.env.NEXT_PUBLIC_AUTH0_CLIENT_ID ?? "";
 
 type Rol = "super_admin" | "admin" | "usuario";
-type Datos = { correo: string; nombre: string; dni: string; rol: Rol };
+export type Datos = { correo: string; nombre: string; dni: string; rol: Rol };
 export type SesionCuenta = {
   cabeceras: Record<string, string>;
   firmante: { nombre: string; identificacion: string };
 };
 
-const NOMBRE_ROL: Record<Rol, string> = {
+export const NOMBRE_ROL: Record<Rol, string> = {
   super_admin: "Super administrador",
   admin: "Administrador",
   usuario: "Usuario",
@@ -32,7 +32,7 @@ const estiloSecundario =
 // Un solo cliente por página: la respuesta de Auth0 solo se puede leer una vez
 let cliente: Promise<{ auth0: Auth0Client; token: string | null }> | null = null;
 
-function iniciarAuth0() {
+export function iniciarAuth0() {
   cliente ??= (async () => {
     const auth0 = await createAuth0Client({
       domain: DOMINIO,
@@ -129,15 +129,30 @@ export default function Cuenta({
           <p className="text-sm text-gray-600">
             {datos.correo} · <b>{NOMBRE_ROL[datos.rol]}</b>
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/verificar" className={`${estiloSecundario} px-3 py-1.5`}>
-              🔍 Verificar un documento
-            </Link>
-            {datos.rol !== "usuario" && (
-              <Usuarios token={token} puedeCambiar={datos.rol === "super_admin"} />
-            )}
-          </div>
+          <Link href="/verificar" className={`${estiloSecundario} px-3 py-1.5`}>
+            🔍 Verificar un documento
+          </Link>
         </div>
+      )}
+      {datos && datos.rol !== "usuario" && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-purple-50 px-4 py-3 ring-1 ring-purple-200">
+          <div>
+            <h2 className="font-semibold text-purple-900">
+              Panel de {NOMBRE_ROL[datos.rol].toLowerCase()}
+            </h2>
+            <p className="text-xs text-purple-800">
+              {datos.rol === "super_admin"
+                ? "Mira quién está registrado y elige los administradores."
+                : "Mira quién está registrado."}
+            </p>
+          </div>
+          <Link
+            href="/usuarios"
+            className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800"
+          >
+            👥 Ver usuarios →
+          </Link>
+        </section>
       )}
       {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}
       {sesion ? (
@@ -210,120 +225,5 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
         {guardando ? "Guardando..." : "Guardar mis datos"}
       </button>
     </form>
-  );
-}
-
-export function Usuarios({ token, puedeCambiar }: { token: string; puedeCambiar: boolean }) {
-  const [lista, setLista] = useState<Datos[] | null>(null);
-  const [error, setError] = useState("");
-  const [busqueda, setBusqueda] = useState("");
-  const ventana = useRef<HTMLDialogElement>(null);
-
-  const cargar = useCallback(async () => {
-    const res = await fetch(`${API_URL}/usuarios`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error(await leerError(res));
-    setLista(await res.json());
-  }, [token]);
-
-  async function cambiar(correo: string, rol: string) {
-    setError("");
-    try {
-      const cuerpo = new FormData();
-      cuerpo.append("correo", correo);
-      cuerpo.append("rol", rol);
-      const res = await fetch(`${API_URL}/usuarios/rol`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: cuerpo,
-      });
-      if (!res.ok) throw new Error(await leerError(res));
-      await cargar();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  function abrir() {
-    setError("");
-    setBusqueda("");
-    ventana.current?.showModal();
-    cargar().catch((err) => setError((err as Error).message));
-  }
-
-  const buscado = busqueda.trim().toLowerCase();
-  const visibles = lista?.filter((u) =>
-    `${u.nombre} ${u.dni} ${u.correo}`.toLowerCase().includes(buscado),
-  );
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={abrir}
-        className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium hover:bg-gray-100"
-      >
-        👥 Usuarios
-      </button>
-      <dialog
-        ref={ventana}
-        aria-label="Usuarios registrados"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) e.currentTarget.close(); // clic fuera de la ventana
-        }}
-        className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-black/40"
-      >
-        <div className="flex max-h-[80vh] flex-col p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
-              Usuarios registrados{lista ? ` (${lista.length})` : ""}
-            </h2>
-            <button
-              type="button"
-              onClick={() => ventana.current?.close()}
-              aria-label="Cerrar"
-              className="rounded-lg px-2 py-1 text-gray-500 hover:bg-gray-100"
-            >
-              ✕
-            </button>
-          </div>
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por nombre, DNI o correo"
-            className={estiloCampo}
-          />
-          {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-          {!lista && !error && <p className="mt-3 text-sm text-gray-500">Cargando...</p>}
-          {visibles?.length === 0 && (
-            <p className="mt-3 text-sm text-gray-500">No hay usuarios que mostrar.</p>
-          )}
-          <ul className="mt-2 min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto">
-            {visibles?.map((u) => (
-              <li key={u.correo} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="min-w-0 break-words">
-                  <b>{u.nombre}</b> · {u.dni}
-                  <span className="block text-gray-500">{u.correo}</span>
-                </span>
-                {puedeCambiar && u.rol !== "super_admin" ? (
-                  <select
-                    value={u.rol}
-                    onChange={(e) => cambiar(u.correo, e.target.value)}
-                    className="rounded-lg border border-gray-300 px-2 py-1"
-                  >
-                    <option value="usuario">Usuario</option>
-                    <option value="admin">Administrador</option>
-                  </select>
-                ) : (
-                  <span className="text-gray-500">{NOMBRE_ROL[u.rol]}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </dialog>
-    </>
   );
 }
