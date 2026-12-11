@@ -8,7 +8,7 @@ import { API_URL, leerError, pedirConReintentos } from "./api";
 const DOMINIO = process.env.NEXT_PUBLIC_AUTH0_DOMAIN ?? "";
 const CLIENT_ID = process.env.NEXT_PUBLIC_AUTH0_CLIENT_ID ?? "";
 
-type Rol = "super_admin" | "admin" | "usuario";
+type Rol = "admin" | "usuario";
 export type Datos = { correo: string; nombre: string; dni: string; rol: Rol };
 export type SesionCuenta = {
   cabeceras: Record<string, string>;
@@ -16,15 +16,8 @@ export type SesionCuenta = {
 };
 
 export const NOMBRE_ROL: Record<Rol, string> = {
-  super_admin: "Super administrador",
   admin: "Administrador",
   usuario: "Usuario",
-};
-
-const QUE_HACE_ROL: Record<Rol, string> = {
-  usuario: "Firma sus documentos con su nombre y DNI. Es el rol de toda cuenta nueva.",
-  admin: "Además, ve quiénes están registrados.",
-  super_admin: "Además, elige quiénes son administradores.",
 };
 
 const estiloCampo =
@@ -115,14 +108,27 @@ export default function Cuenta({
         >
           🔐 Iniciar sesión
         </button>
-        <button
-          type="button"
-          disabled={!auth0}
-          onClick={() => auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup" } })}
-          className="w-full rounded-lg border border-blue-600 px-4 py-2.5 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
-        >
-          ✍️ Crear cuenta
-        </button>
+        <div>
+          <p className="mb-2 text-center text-sm text-gray-600">¿No tienes cuenta? Créala como:</p>
+          <div className="grid grid-cols-2 gap-3">
+            {(["usuario", "admin"] as const).map((rol) => (
+              <button
+                key={rol}
+                type="button"
+                disabled={!auth0}
+                onClick={() => {
+                  // Se recuerda para dejarlo elegido al llenar los datos
+                  localStorage.setItem("tipoCuenta", rol);
+                  auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup" } });
+                }}
+                className="rounded-lg border border-blue-600 px-3 py-2.5 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+              >
+                {rol === "usuario" ? "👤 " : "🛡️ "}
+                {NOMBRE_ROL[rol]}
+              </button>
+            ))}
+          </div>
+        </div>
         {error && <p className="text-sm text-red-700">{error}</p>}
         <p className="border-t border-gray-200 pt-4 text-center text-xs text-gray-500">
           ¿Solo quieres comprobar si un documento es auténtico?
@@ -130,17 +136,6 @@ export default function Cuenta({
         <Link href="/verificar" className={`${estiloSecundario} block px-4 py-2.5 text-center`}>
           🔍 Verificar un documento
         </Link>
-        <section className="rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-gray-200">
-          <h2 className="text-sm font-semibold">Roles de las cuentas</h2>
-          <dl className="mt-2 space-y-2 text-xs text-gray-600">
-            {(["usuario", "admin", "super_admin"] as const).map((rol) => (
-              <div key={rol}>
-                <dt className="font-medium text-gray-800">{NOMBRE_ROL[rol]}</dt>
-                <dd>{QUE_HACE_ROL[rol]}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
       </div>
     );
   }
@@ -159,16 +154,14 @@ export default function Cuenta({
           </Link>
         </div>
       )}
-      {datos && datos.rol !== "usuario" && (
+      {datos?.rol === "admin" && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-purple-50 px-4 py-3 ring-1 ring-purple-200">
           <div>
             <h2 className="font-semibold text-purple-900">
               Panel de {NOMBRE_ROL[datos.rol].toLowerCase()}
             </h2>
             <p className="text-xs text-purple-800">
-              {datos.rol === "super_admin"
-                ? "Mira quién está registrado y elige los administradores."
-                : "Mira quién está registrado."}
+              Mira quién está registrado y cambia sus roles.
             </p>
           </div>
           <Link
@@ -181,6 +174,7 @@ export default function Cuenta({
       )}
       {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}
       {datos?.dni && <VerificarDni token={token} />}
+      {datos?.dni && datos.rol === "usuario" && <HacerseAdmin token={token} onListo={setDatos} />}
       {sesion ? (
         formulario(sesion, salir)
       ) : (
@@ -248,9 +242,68 @@ function VerificarDni({ token }: { token: string }) {
   );
 }
 
+function HacerseAdmin({ token, onListo }: { token: string; onListo: (d: Datos) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  const [error, setError] = useState("");
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    try {
+      const cuerpo = new FormData();
+      cuerpo.append("codigo", codigo);
+      const res = await fetch(`${API_URL}/yo/admin`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: cuerpo,
+      });
+      if (!res.ok) throw new Error(await leerError(res));
+      onListo(await res.json());
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  if (!abierto) {
+    return (
+      <button type="button" onClick={() => setAbierto(true)} className="text-xs text-blue-700 underline">
+        🛡️ Soy administrador: tengo un código
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={enviar} className="space-y-2">
+      <CampoCodigo valor={codigo} onCambio={setCodigo} />
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      <button type="submit" className={estiloBoton}>
+        Activar administrador
+      </button>
+    </form>
+  );
+}
+
+function CampoCodigo({ valor, onCambio }: { valor: string; onCambio: (v: string) => void }) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium">Código de administrador</span>
+      <input
+        type="password"
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        autoComplete="off"
+        required
+        className={estiloCampo}
+      />
+    </label>
+  );
+}
+
 function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos) => void }) {
   const [nombre, setNombre] = useState("");
   const [dni, setDni] = useState("");
+  const [tipo, setTipo] = useState(() => localStorage.getItem("tipoCuenta") ?? "usuario");
+  const [codigo, setCodigo] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -262,6 +315,7 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
       const cuerpo = new FormData();
       cuerpo.append("nombre", nombre);
       cuerpo.append("dni", dni);
+      if (tipo === "admin") cuerpo.append("codigo", codigo);
       const res = await fetch(`${API_URL}/yo`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -302,6 +356,14 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
           className={estiloCampo}
         />
       </label>
+      <label className="block">
+        <span className="text-sm font-medium">Tipo de cuenta</span>
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={estiloCampo}>
+          <option value="usuario">Usuario</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </label>
+      {tipo === "admin" && <CampoCodigo valor={codigo} onCambio={setCodigo} />}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <button type="submit" disabled={guardando} className={estiloBoton}>
         {guardando ? "Guardando..." : "Guardar mis datos"}

@@ -34,7 +34,7 @@ export default function PaginaUsuarios() {
           <div>
             <h1 className="text-2xl font-semibold">👥 Usuarios registrados</h1>
             <p className="text-sm text-gray-500">
-              {sesion?.rol === "super_admin"
+              {sesion?.rol === "admin"
                 ? "Elige quién es administrador."
                 : "Personas registradas en Firma App."}
             </p>
@@ -47,7 +47,7 @@ export default function PaginaUsuarios() {
           </Link>
         </header>
         {sesion ? (
-          <ListaUsuarios token={sesion.token} puedeCambiar={sesion.rol === "super_admin"} />
+          <ListaUsuarios token={sesion.token} puedeCambiar={sesion.rol === "admin"} />
         ) : (
           <p className="text-sm text-gray-600">{aviso}</p>
         )}

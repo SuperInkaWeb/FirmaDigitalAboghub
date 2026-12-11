@@ -5,7 +5,6 @@ import { API_URL, leerError } from "../api";
 import { NOMBRE_ROL, type Datos } from "../Cuenta";
 
 const ETIQUETA = {
-  super_admin: "bg-purple-100 text-purple-800",
   admin: "bg-blue-100 text-blue-800",
   usuario: "bg-gray-100 text-gray-700",
 };
@@ -21,7 +20,7 @@ export default function ListaUsuarios({
   token: string;
   puedeCambiar: boolean;
 }) {
-  const [lista, setLista] = useState<Datos[] | null>(null);
+  const [lista, setLista] = useState<(Datos & { fijo?: boolean })[] | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [error, setError] = useState("");
 
@@ -61,7 +60,7 @@ export default function ListaUsuarios({
   );
   const totales = [
     ["Registrados", lista?.length],
-    ["Administradores", lista?.filter((u) => u.rol !== "usuario").length],
+    ["Administradores", lista?.filter((u) => u.rol === "admin").length],
     ["Usuarios", lista?.filter((u) => u.rol === "usuario").length],
   ] as const;
 
@@ -99,7 +98,7 @@ export default function ListaUsuarios({
                 DNI {u.dni} · {u.correo}
               </span>
             </span>
-            {puedeCambiar && u.rol !== "super_admin" ? (
+            {puedeCambiar && !u.fijo ? (
               <select
                 value={u.rol}
                 onChange={(e) => cambiar(u.correo, e.target.value)}
