@@ -211,11 +211,18 @@ export default function Cuenta({
         </>
       )}
       <div className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
-        <Link href="/verificar" className={`${estiloSecundario} px-4 py-2.5 text-center`}>
+        <Link
+          href="/verificar"
+          className="rounded-lg border border-blue-400/40 bg-blue-500/10 px-4 py-2.5 text-center text-sm font-medium text-blue-200 hover:bg-blue-500/20"
+        >
           🔍 Verificar un documento
         </Link>
-        <button type="button" onClick={salir} className={`${estiloSecundario} px-4 py-2.5`}>
-          Salir
+        <button
+          type="button"
+          onClick={salir}
+          className="rounded-lg border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-200 hover:bg-red-500/20"
+        >
+          🚪 Salir
         </button>
       </div>
     </div>
