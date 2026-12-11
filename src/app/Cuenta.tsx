@@ -203,7 +203,7 @@ const MENSAJES_DNI: Record<string, string> = {
   no_coincide: "El documento no coincide con el número que registraste.",
   no_encontrado: "No se encontró ese número de documento.",
   no_disponible: "La comprobación todavía no está disponible para tu documento.",
-  pendiente: "Tienes una verificación en proceso. Al terminar en la otra página, pulsa «Revisar resultado».",
+  pendiente: "Estamos esperando el resultado de tu verificación. Se actualiza sola; si tarda, pulsa «Revisar resultado».",
   en_revision: "Tu verificación está en revisión. Vuelve a pulsar «Revisar resultado» más tarde.",
   rechazado: "La verificación no se completó.",
 };
@@ -217,9 +217,12 @@ function VerificarDni({ token }: { token: string }) {
   const [error, setError] = useState("");
   const cabecera = { Authorization: `Bearer ${token}` };
 
-  const revisar = useCallback(async () => {
-    setError("");
-    setCargando(true);
+  // En silencio: se repite solo mientras se espera, sin parpadeos ni errores en pantalla
+  const revisar = useCallback(async (silencio = false) => {
+    if (!silencio) {
+      setError("");
+      setCargando(true);
+    }
     try {
       const res = await fetch(`${API_URL}/verificar-dni/estado`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -227,15 +230,37 @@ function VerificarDni({ token }: { token: string }) {
       if (!res.ok) throw new Error(await leerError(res));
       setInfo(await res.json());
     } catch (err) {
-      setError((err as Error).message);
+      if (!silencio) setError((err as Error).message);
     } finally {
-      setCargando(false);
+      if (!silencio) setCargando(false);
     }
   }, [token]);
 
   useEffect(() => {
+    // Al volver de Didit, la dirección trae datos de la sesión: se limpian
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("verificationSessionId")) {
+      window.history.replaceState({}, "", url.pathname);
+    }
     revisar();
   }, [revisar]);
+
+  const esperando = info?.modo === "selfie" && (info.estado === "pendiente" || info.estado === "en_revision");
+  useEffect(() => {
+    if (!esperando) return;
+    let vueltas = 0;
+    const cada = setInterval(() => {
+      // Hasta 5 minutos; después queda el botón «Revisar resultado»
+      if (++vueltas > 75) clearInterval(cada);
+      else revisar(true);
+    }, 4000);
+    const alVolver = () => revisar(true);
+    window.addEventListener("focus", alVolver);
+    return () => {
+      clearInterval(cada);
+      window.removeEventListener("focus", alVolver);
+    };
+  }, [esperando, revisar]);
 
   async function pedir(ruta: string) {
     setError("");
@@ -259,8 +284,7 @@ function VerificarDni({ token }: { token: string }) {
   async function empezar() {
     const datos = await pedir("/verificar-dni/iniciar");
     if (!datos) return;
-    window.open(datos.url, "_blank", "noopener");
-    setInfo({ modo: "selfie", estado: "pendiente" });
+    window.location.assign(datos.url);
   }
 
   if (!info) return null;
@@ -271,7 +295,7 @@ function VerificarDni({ token }: { token: string }) {
   let intro = MENSAJES_DNI[estado] ?? "";
   if (estado === "sin_iniciar") {
     intro = selfie
-      ? "Verifica que eres el titular de tu documento. Se abre la página de Didit (EE. UU.), donde enviarás una foto de tu documento y una selfie."
+      ? "Verifica que eres el titular de tu documento. Te lleva a la página de Didit (EE. UU.), donde enviarás una foto de tu documento y una selfie. Al terminar, vuelves aquí."
       : "Comprueba que tu documento exista y esté a tu nombre. El número se envía a un servicio externo de consulta.";
   }
 
@@ -290,7 +314,7 @@ function VerificarDni({ token }: { token: string }) {
       ) : null}
       {selfie && enCurso && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={cargando} onClick={revisar} className={BOTON_SUAVE}>
+          <button type="button" disabled={cargando} onClick={() => revisar()} className={BOTON_SUAVE}>
             {cargando ? "Revisando..." : "Revisar resultado"}
           </button>
           <button type="button" disabled={cargando} onClick={empezar} className="px-4 py-2 text-sm text-gray-500 underline hover:text-gray-700 disabled:opacity-50">
