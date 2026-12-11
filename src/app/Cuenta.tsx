@@ -228,14 +228,24 @@ function VerificarDni({ token }: { token: string }) {
         {estado === "sin_iniciar" ? "🪪 Verificar mi DNI" : "🔁 Intentar de nuevo"}
       </button>
     ) : (
-      <button
-        type="button"
-        disabled={cargando}
-        onClick={revisar}
-        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-      >
-        {cargando ? "Revisando..." : "Revisar resultado"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={cargando}
+          onClick={revisar}
+          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+        >
+          {cargando ? "Revisando..." : "Revisar resultado"}
+        </button>
+        <button
+          type="button"
+          disabled={cargando}
+          onClick={iniciar}
+          className="rounded-lg px-4 py-2 text-sm font-medium text-gray-500 underline hover:text-gray-700 disabled:opacity-50"
+        >
+          Empezar de nuevo
+        </button>
+      </div>
     );
 
   return (
