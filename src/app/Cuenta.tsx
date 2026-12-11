@@ -116,7 +116,7 @@ export default function Cuenta({
         <button
           type="button"
           disabled={!auth0}
-          onClick={() => auth0?.loginWithRedirect()}
+          onClick={() => auth0?.loginWithRedirect({ authorizationParams: { ui_locales: "es" } })}
           className={`${estiloBoton} py-3 text-lg shadow-sm`}
         >
           🔐 Iniciar sesión
@@ -142,7 +142,7 @@ export default function Cuenta({
                 onClick={() => {
                   // Se recuerda para dejarlo elegido al llenar los datos
                   localStorage.setItem("tipoCuenta", rol);
-                  auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup" } });
+                  auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup", ui_locales: "es" } });
                 }}
                 className="rounded-lg border border-blue-400/60 bg-white/5 px-3 py-2.5 font-medium text-blue-300 hover:bg-blue-500/20 disabled:opacity-50"
               >
