@@ -192,7 +192,9 @@ export default function Cuenta({
           </Link>
         </section>
       )}
-      {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}
+      {datos && !datos.dni && (
+        <SinDatos token={token} onGuardado={(d) => recibir(d, token)} onVerificado={recargar} />
+      )}
       {datos?.dni && <VerificarDni token={token} onVerificado={recargar} />}
       {datos?.dni && datos.rol === "usuario" && <HacerseAdmin token={token} onListo={setDatos} />}
       {sesion ? (
@@ -216,6 +218,8 @@ export default function Cuenta({
 const MENSAJES_DNI: Record<string, string> = {
   verificado: "✅ Tu identidad está verificada.",
   no_coincide: "El documento no coincide con el número que registraste.",
+  duplicado: "Ese documento ya está registrado en otra cuenta.",
+  sin_datos: "No pudimos leer tu nombre y número de documento. Intenta de nuevo con una foto más clara.",
   no_encontrado: "No se encontró ese número de documento.",
   no_disponible: "La comprobación todavía no está disponible para tu documento.",
   pendiente: "Estamos esperando el resultado de tu verificación. Se actualiza sola; si tarda, pulsa «Revisar resultado».",
@@ -226,7 +230,26 @@ const MENSAJES_DNI: Record<string, string> = {
 const BOTON_SUAVE =
   "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50";
 
-function VerificarDni({ token, onVerificado }: { token: string; onVerificado: () => void }) {
+// Cuenta sin datos: con verificación de identidad el nombre y el documento salen
+// del propio documento; solo sin ella se escriben a mano.
+function SinDatos({ token, onGuardado, onVerificado }: {
+  token: string; onGuardado: (d: Datos) => void; onVerificado: () => void;
+}) {
+  const [modo, setModo] = useState<string | null>(null);
+  useEffect(() => {
+    fetch(`${API_URL}/verificar-dni/estado`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => setModo(d?.modo ?? "consulta"))
+      .catch(() => setModo("consulta"));
+  }, [token]);
+  if (!modo) return null;
+  if (modo !== "selfie") return <Registro token={token} onGuardado={onGuardado} />;
+  return <VerificarDni token={token} onVerificado={onVerificado} completar />;
+}
+
+function VerificarDni({ token, onVerificado, completar = false }: {
+  token: string; onVerificado: () => void; completar?: boolean;
+}) {
   const [info, setInfo] = useState<{ estado: string; modo: string } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -263,9 +286,9 @@ function VerificarDni({ token, onVerificado }: { token: string; onVerificado: ()
   const previo = useRef<string | null>(null);
   useEffect(() => {
     const ahora = info?.estado ?? null;
-    if (previo.current && previo.current !== "verificado" && ahora === "verificado") onVerificado();
+    if ((completar || previo.current) && previo.current !== "verificado" && ahora === "verificado") onVerificado();
     previo.current = ahora;
-  }, [info?.estado, onVerificado]);
+  }, [info?.estado, onVerificado, completar]);
 
   const esperando = info?.modo === "selfie" && (info.estado === "pendiente" || info.estado === "en_revision");
   useEffect(() => {
@@ -317,7 +340,7 @@ function VerificarDni({ token, onVerificado }: { token: string; onVerificado: ()
   let intro = MENSAJES_DNI[estado] ?? "";
   if (estado === "sin_iniciar") {
     intro = selfie
-      ? "Verifica que eres el titular de tu documento. Te lleva a la página de Didit (EE. UU.), donde enviarás una foto de tu documento y una selfie. Al terminar, vuelves aquí."
+      ? "Verifica que eres el titular de tu documento: tu nombre y número de documento se toman de él. Te lleva a la página de Didit (EE. UU.), donde enviarás una foto de tu documento y una selfie. Al terminar, vuelves aquí."
       : "Comprueba que tu documento exista y esté a tu nombre. El número se envía a un servicio externo de consulta.";
   }
 
@@ -329,7 +352,7 @@ function VerificarDni({ token, onVerificado }: { token: string; onVerificado: ()
         <p className="text-xs text-gray-500">Esto no comprueba que seas su titular.</p>
       )}
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {estado === "sin_iniciar" || estado === "no_encontrado" || (selfie && (estado === "rechazado" || estado === "no_coincide")) ? (
+      {estado === "sin_iniciar" || estado === "no_encontrado" || (selfie && ["rechazado", "no_coincide", "sin_datos"].includes(estado)) ? (
         <button type="button" disabled={cargando} onClick={selfie ? empezar : comprobar} className={estiloBoton}>
           {selfie ? (estado === "sin_iniciar" ? "🪪 Verificar mi identidad" : "🔁 Intentar de nuevo") : cargando ? "Comprobando..." : "🪪 Comprobar mi documento"}
         </button>
