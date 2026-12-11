@@ -199,38 +199,51 @@ export default function Cuenta({
 }
 
 const MENSAJES_DNI: Record<string, string> = {
-  sin_iniciar:
-    "Comprueba que tu DNI o cédula exista y esté a tu nombre. El número se envía a un servicio externo de consulta.",
-  verificado: "✅ El documento existe y coincide con tu nombre. Esto no comprueba que seas su titular.",
-  no_coincide: "El nombre de tu cuenta no coincide con el de ese documento.",
+  verificado: "✅ Tu identidad está verificada.",
+  no_coincide: "El documento no coincide con el número que registraste.",
   no_encontrado: "No se encontró ese número de documento.",
   no_disponible: "La comprobación todavía no está disponible para tu documento.",
+  pendiente: "Tienes una verificación en proceso. Al terminar en la otra página, pulsa «Revisar resultado».",
+  en_revision: "Tu verificación está en revisión. Vuelve a pulsar «Revisar resultado» más tarde.",
+  rechazado: "La verificación no se completó.",
 };
 
+const BOTON_SUAVE =
+  "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50";
+
 function VerificarDni({ token }: { token: string }) {
-  const [estado, setEstado] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ estado: string; modo: string } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+  const cabecera = { Authorization: `Bearer ${token}` };
 
-  useEffect(() => {
-    fetch(`${API_URL}/verificar-dni/estado`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(await leerError(res));
-        setEstado((await res.json()).estado);
-      })
-      .catch((e) => setError((e as Error).message));
-  }, [token]);
-
-  async function comprobar() {
+  const revisar = useCallback(async () => {
     setError("");
     setCargando(true);
     try {
-      const res = await fetch(`${API_URL}/verificar-dni`, {
-        method: "POST",
+      const res = await fetch(`${API_URL}/verificar-dni/estado`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error(await leerError(res));
-      setEstado((await res.json()).estado);
+      setInfo(await res.json());
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setCargando(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    revisar();
+  }, [revisar]);
+
+  async function pedir(ruta: string) {
+    setError("");
+    setCargando(true);
+    try {
+      const res = await fetch(`${API_URL}${ruta}`, { method: "POST", headers: cabecera });
+      if (!res.ok) throw new Error(await leerError(res));
+      return await res.json();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -238,17 +251,52 @@ function VerificarDni({ token }: { token: string }) {
     }
   }
 
-  if (estado === null) return null;
+  async function comprobar() {
+    const datos = await pedir("/verificar-dni");
+    if (datos) setInfo({ modo: "consulta", estado: datos.estado });
+  }
+
+  async function empezar() {
+    const datos = await pedir("/verificar-dni/iniciar");
+    if (!datos) return;
+    window.open(datos.url, "_blank", "noopener");
+    setInfo({ modo: "selfie", estado: "pendiente" });
+  }
+
+  if (!info) return null;
+  const { estado, modo } = info;
+  const selfie = modo === "selfie";
+  const enCurso = estado === "pendiente" || estado === "en_revision";
+
+  let intro = MENSAJES_DNI[estado] ?? "";
+  if (estado === "sin_iniciar") {
+    intro = selfie
+      ? "Verifica que eres el titular de tu documento. Se abre la página de Didit (EE. UU.), donde enviarás una foto de tu documento y una selfie."
+      : "Comprueba que tu documento exista y esté a tu nombre. El número se envía a un servicio externo de consulta.";
+  }
 
   return (
     <section className="space-y-3 rounded-xl bg-white px-4 py-3 ring-1 ring-gray-200">
-      <h2 className="font-semibold">Comprobación del documento</h2>
-      <p className="text-sm text-gray-700">{MENSAJES_DNI[estado] ?? ""}</p>
+      <h2 className="font-semibold">{selfie ? "Verificación de identidad" : "Comprobación del documento"}</h2>
+      <p className="text-sm text-gray-700">{intro}</p>
+      {!selfie && estado === "verificado" && (
+        <p className="text-xs text-gray-500">Esto no comprueba que seas su titular.</p>
+      )}
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {(estado === "sin_iniciar" || estado === "no_encontrado") && (
-        <button type="button" disabled={cargando} onClick={comprobar} className={estiloBoton}>
-          {cargando ? "Comprobando..." : "🪪 Comprobar mi documento"}
+      {estado === "sin_iniciar" || estado === "no_encontrado" || (selfie && (estado === "rechazado" || estado === "no_coincide")) ? (
+        <button type="button" disabled={cargando} onClick={selfie ? empezar : comprobar} className={estiloBoton}>
+          {selfie ? (estado === "sin_iniciar" ? "🪪 Verificar mi identidad" : "🔁 Intentar de nuevo") : cargando ? "Comprobando..." : "🪪 Comprobar mi documento"}
         </button>
+      ) : null}
+      {selfie && enCurso && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={cargando} onClick={revisar} className={BOTON_SUAVE}>
+            {cargando ? "Revisando..." : "Revisar resultado"}
+          </button>
+          <button type="button" disabled={cargando} onClick={empezar} className="px-4 py-2 text-sm text-gray-500 underline hover:text-gray-700 disabled:opacity-50">
+            Empezar de nuevo
+          </button>
+        </div>
       )}
     </section>
   );
