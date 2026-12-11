@@ -21,6 +21,12 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   usuario: "Usuario",
 };
 
+const QUE_HACE_ROL: Record<Rol, string> = {
+  usuario: "Firma sus documentos con su nombre y DNI. Es el rol de toda cuenta nueva.",
+  admin: "Además, ve quiénes están registrados.",
+  super_admin: "Además, elige quiénes son administradores.",
+};
+
 const estiloCampo =
   "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none";
 const estiloBoton =
@@ -109,6 +115,14 @@ export default function Cuenta({
         >
           🔐 Iniciar sesión
         </button>
+        <button
+          type="button"
+          disabled={!auth0}
+          onClick={() => auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup" } })}
+          className="w-full rounded-lg border border-blue-600 px-4 py-2.5 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+        >
+          ✍️ Crear cuenta
+        </button>
         {error && <p className="text-sm text-red-700">{error}</p>}
         <p className="border-t border-gray-200 pt-4 text-center text-xs text-gray-500">
           ¿Solo quieres comprobar si un documento es auténtico?
@@ -116,6 +130,17 @@ export default function Cuenta({
         <Link href="/verificar" className={`${estiloSecundario} block px-4 py-2.5 text-center`}>
           🔍 Verificar un documento
         </Link>
+        <section className="rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-gray-200">
+          <h2 className="text-sm font-semibold">Roles de las cuentas</h2>
+          <dl className="mt-2 space-y-2 text-xs text-gray-600">
+            {(["usuario", "admin", "super_admin"] as const).map((rol) => (
+              <div key={rol}>
+                <dt className="font-medium text-gray-800">{NOMBRE_ROL[rol]}</dt>
+                <dd>{QUE_HACE_ROL[rol]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
     );
   }
