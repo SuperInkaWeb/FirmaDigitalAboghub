@@ -168,12 +168,12 @@ export default function Cuenta({
 }
 
 const MENSAJES_DNI: Record<string, string> = {
-  sin_iniciar: "Verifica que el DNI registrado sea tuyo, con tu documento y una selfie. Se abre una página nueva.",
-  pendiente: "Tienes una verificación en proceso. Cuando termines en la otra página, pulsa «Revisar resultado».",
-  en_revision: "Tu verificación está en revisión. Vuelve a pulsar «Revisar resultado» más tarde.",
-  verificado: "✅ Tu DNI está verificado.",
-  no_coincide: "El documento no coincide con el DNI que registraste.",
-  rechazado: "La verificación no se completó.",
+  sin_iniciar:
+    "Comprueba que tu DNI o cédula exista y esté a tu nombre. El número se envía a un servicio externo de consulta.",
+  verificado: "✅ El documento existe y coincide con tu nombre. Esto no comprueba que seas su titular.",
+  no_coincide: "El nombre de tu cuenta no coincide con el de ese documento.",
+  no_encontrado: "No se encontró ese número de documento.",
+  no_disponible: "La comprobación todavía no está disponible para tu documento.",
 };
 
 function VerificarDni({ token }: { token: string }) {
@@ -181,11 +181,21 @@ function VerificarDni({ token }: { token: string }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
-  const revisar = useCallback(async () => {
+  useEffect(() => {
+    fetch(`${API_URL}/verificar-dni/estado`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await leerError(res));
+        setEstado((await res.json()).estado);
+      })
+      .catch((e) => setError((e as Error).message));
+  }, [token]);
+
+  async function comprobar() {
     setError("");
     setCargando(true);
     try {
-      const res = await fetch(`${API_URL}/verificar-dni/estado`, {
+      const res = await fetch(`${API_URL}/verificar-dni`, {
+        method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error(await leerError(res));
@@ -195,65 +205,20 @@ function VerificarDni({ token }: { token: string }) {
     } finally {
       setCargando(false);
     }
-  }, [token]);
-
-  useEffect(() => {
-    revisar();
-  }, [revisar]);
-
-  async function iniciar() {
-    setError("");
-    setCargando(true);
-    try {
-      const res = await fetch(`${API_URL}/verificar-dni/iniciar`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(await leerError(res));
-      const { url } = await res.json();
-      window.open(url, "_blank", "noopener");
-      setEstado("pendiente");
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setCargando(false);
-    }
   }
 
   if (estado === null) return null;
 
-  const accion =
-    estado === "verificado" ? null : estado === "sin_iniciar" || estado === "no_coincide" || estado === "rechazado" ? (
-      <button type="button" disabled={cargando} onClick={iniciar} className={estiloBoton}>
-        {estado === "sin_iniciar" ? "🪪 Verificar mi DNI" : "🔁 Intentar de nuevo"}
-      </button>
-    ) : (
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={cargando}
-          onClick={revisar}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-        >
-          {cargando ? "Revisando..." : "Revisar resultado"}
-        </button>
-        <button
-          type="button"
-          disabled={cargando}
-          onClick={iniciar}
-          className="rounded-lg px-4 py-2 text-sm font-medium text-gray-500 underline hover:text-gray-700 disabled:opacity-50"
-        >
-          Empezar de nuevo
-        </button>
-      </div>
-    );
-
   return (
     <section className="space-y-3 rounded-xl bg-white px-4 py-3 ring-1 ring-gray-200">
-      <h2 className="font-semibold">Verificación de identidad</h2>
+      <h2 className="font-semibold">Comprobación del documento</h2>
       <p className="text-sm text-gray-700">{MENSAJES_DNI[estado] ?? ""}</p>
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {accion}
+      {(estado === "sin_iniciar" || estado === "no_encontrado") && (
+        <button type="button" disabled={cargando} onClick={comprobar} className={estiloBoton}>
+          {cargando ? "Comprobando..." : "🪪 Comprobar mi documento"}
+        </button>
+      )}
     </section>
   );
 }
