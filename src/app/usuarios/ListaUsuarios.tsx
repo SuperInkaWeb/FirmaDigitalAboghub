@@ -5,8 +5,8 @@ import { API_URL, leerError } from "../api";
 import { NOMBRE_ROL, type Datos } from "../Cuenta";
 
 const ETIQUETA = {
-  admin: "bg-blue-100 text-blue-800",
-  usuario: "bg-gray-100 text-gray-700",
+  admin: "bg-blue-500/20 text-blue-200",
+  usuario: "bg-white/10 text-slate-300",
 };
 
 function iniciales(nombre: string): string {
@@ -68,9 +68,9 @@ export default function ListaUsuarios({
     <div className="space-y-4">
       <dl className="grid grid-cols-3 gap-3">
         {totales.map(([titulo, total]) => (
-          <div key={titulo} className="rounded-xl bg-gray-50 p-3 text-center ring-1 ring-gray-200">
+          <div key={titulo} className="rounded-xl bg-white/5 p-3 text-center ring-1 ring-white/10">
             <dd className="text-2xl font-semibold">{total ?? "–"}</dd>
-            <dt className="text-xs text-gray-500">{titulo}</dt>
+            <dt className="text-xs text-slate-400">{titulo}</dt>
           </div>
         ))}
       </dl>
@@ -79,22 +79,22 @@ export default function ListaUsuarios({
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
         placeholder="🔍 Buscar por nombre, DNI o correo"
-        className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+        className="w-full rounded-lg border border-white/15 px-3 py-2 focus:border-blue-400 focus:outline-none"
       />
-      {error && <p className="text-sm text-red-700">{error}</p>}
-      {!lista && !error && <p className="text-sm text-gray-500">Cargando...</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
+      {!lista && !error && <p className="text-sm text-slate-400">Cargando...</p>}
       {visibles?.length === 0 && (
-        <p className="text-sm text-gray-500">No hay usuarios que mostrar.</p>
+        <p className="text-sm text-slate-400">No hay usuarios que mostrar.</p>
       )}
-      <ul className="divide-y divide-gray-100">
+      <ul className="divide-y divide-white/10">
         {visibles?.map((u) => (
           <li key={u.correo} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 font-medium text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-r from-blue-600 to-indigo-600 font-medium text-white">
               {iniciales(u.nombre)}
             </span>
             <span className="min-w-0 flex-1 break-words">
               <b>{u.nombre}</b>
-              <span className="block text-gray-500">
+              <span className="block text-slate-400">
                 DNI {u.dni} · {u.correo}
               </span>
             </span>
@@ -103,7 +103,7 @@ export default function ListaUsuarios({
                 value={u.rol}
                 onChange={(e) => cambiar(u.correo, e.target.value)}
                 aria-label={`Rol de ${u.nombre}`}
-                className="rounded-lg border border-gray-300 px-2 py-1"
+                className="rounded-lg border border-white/15 px-2 py-1"
               >
                 <option value="usuario">Usuario</option>
                 <option value="admin">Administrador</option>

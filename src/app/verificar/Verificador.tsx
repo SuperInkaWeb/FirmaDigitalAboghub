@@ -41,10 +41,10 @@ function tipoTexto(tipo: Registro["tipo"]): string {
 }
 
 const colores = {
-  verde: "bg-green-50 text-green-800 ring-green-200",
-  amarillo: "bg-amber-50 text-amber-900 ring-amber-200",
-  rojo: "bg-red-50 text-red-800 ring-red-200",
-  gris: "bg-gray-50 text-gray-700 ring-gray-200",
+  verde: "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30",
+  amarillo: "bg-amber-500/10 text-amber-200 ring-amber-400/30",
+  rojo: "bg-red-500/10 text-red-300 ring-red-400/30",
+  gris: "bg-white/5 text-slate-300 ring-white/10",
 };
 
 function Caja({ color, children }: { color: keyof typeof colores; children: React.ReactNode }) {
@@ -55,7 +55,7 @@ function Espera({ lento, texto }: { lento: boolean; texto: string }) {
   return (
     <Caja color="gris">
       <span className="inline-flex items-center gap-2">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400 border-t-transparent" />
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-transparent" />
         {lento ? "Abriendo la aplicación... la primera vez puede tardar hasta un minuto." : texto}
       </span>
     </Caja>
@@ -125,17 +125,17 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-gradient-to-b from-blue-50 to-gray-100 p-4">
-      <div className="w-full max-w-xl space-y-6 rounded-2xl bg-white p-8 shadow-lg ring-1 ring-gray-200">
+    <main className="flex flex-1 items-center justify-center  p-4">
+      <div className="w-full max-w-xl space-y-6 rounded-2xl bg-slate-900/70 backdrop-blur-xl p-8 shadow-2xl shadow-black/40 ring-1 ring-white/10">
         <header className="flex flex-col items-center text-center">
-          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-r from-blue-600 to-indigo-600 text-white">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8" aria-hidden="true">
               <path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
           </span>
           <h1 className="text-2xl font-semibold">Verificar documento</h1>
-          <p className="text-sm text-gray-500">Comprueba quién firmó un PDF y si fue modificado después</p>
+          <p className="text-sm text-slate-400">Comprueba quién firmó un PDF y si fue modificado después</p>
         </header>
 
         {codigo && (
@@ -217,16 +217,16 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
               setArrastrando(false);
               revisarPdf(e.dataTransfer.files[0]);
             }}
-            className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center focus-within:ring-2 focus-within:ring-blue-500 hover:border-blue-400 hover:bg-blue-50 ${
-              arrastrando ? "border-blue-500 bg-blue-50" : "border-gray-300"
+            className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center focus-within:ring-2 focus-within:ring-blue-500 hover:border-blue-400 hover:bg-blue-500/10 ${
+              arrastrando ? "border-blue-400 bg-blue-500/10" : "border-white/15"
             }`}
           >
             <span className="text-3xl" aria-hidden="true">📄</span>
-            <span className="text-sm text-gray-600">Arrastra tu PDF aquí o</span>
-            <span className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white">
+            <span className="text-sm text-slate-300">Arrastra tu PDF aquí o</span>
+            <span className="rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2 font-medium text-white">
               Seleccionar archivo
             </span>
-            <span className="max-w-full break-all text-xs text-gray-500">
+            <span className="max-w-full break-all text-xs text-slate-400">
               {nombreArchivo || `Máximo ${MAX_PDF_MB} MB. El archivo solo se revisa, no se guarda.`}
             </span>
             <input
@@ -244,13 +244,13 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
           {firmas && <Resultado firmas={firmas} codigo={codigo} />}
         </section>
 
-        <p className="text-xs leading-relaxed text-gray-500">
+        <p className="text-xs leading-relaxed text-slate-400">
           Las firmas simples de Firma App no son firmas acreditadas. Las firmas hechas con un
           certificado digital de Ecuador también se pueden comprobar en FirmaEC.
         </p>
         <Link
           href="/"
-          className="block rounded-lg border border-gray-300 px-4 py-2.5 text-center text-sm font-medium text-gray-700 hover:bg-gray-100"
+          className="block rounded-lg border border-white/15 px-4 py-2.5 text-center text-sm font-medium text-slate-300 hover:bg-white/10"
         >
           ← Volver al inicio
         </Link>

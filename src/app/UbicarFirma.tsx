@@ -122,7 +122,7 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
     });
   }
 
-  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (error) return <p className="text-sm text-red-300">{error}</p>;
 
   const escala = vista?.escala ?? 1;
   const altoPx = altoSello * escala;
@@ -137,7 +137,7 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
               type="button"
               onClick={() => setPagina((p) => Math.max(1, p - 1))}
               disabled={pagina <= 1}
-              className="rounded border border-gray-300 px-2 py-0.5 disabled:opacity-40"
+              className="rounded border border-white/15 px-2 py-0.5 disabled:opacity-40"
             >
               ◀
             </button>
@@ -148,7 +148,7 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
               type="button"
               onClick={() => setPagina((p) => Math.min(documento.numPages, p + 1))}
               disabled={pagina >= documento.numPages}
-              className="rounded border border-gray-300 px-2 py-0.5 disabled:opacity-40"
+              className="rounded border border-white/15 px-2 py-0.5 disabled:opacity-40"
             >
               ▶
             </button>
@@ -158,7 +158,7 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
 
       <div
         ref={refContenedor}
-        className="relative w-full touch-none select-none overflow-hidden rounded-lg ring-1 ring-gray-300"
+        className="relative w-full touch-none select-none overflow-hidden rounded-lg ring-1 ring-white/15"
         onPointerDown={(e) => {
           // Clic en cualquier parte de la página: la firma salta ahí
           if (e.target === e.currentTarget || e.target === refCanvas.current) {
@@ -195,12 +195,12 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
               // eslint-disable-next-line @next/next/no-img-element
               <img src={imagenSello} alt="Firma" draggable={false} className="h-full w-full" />
             ) : (
-              <span className="w-full text-center text-xs text-blue-700">Firma</span>
+              <span className="w-full text-center text-xs text-blue-300">Firma</span>
             )}
           </div>
         )}
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-slate-400">
         Vista previa: al firmar, el QR lleva los datos reales y la hora exacta.
       </p>
     </div>

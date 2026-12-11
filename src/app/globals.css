@@ -5,7 +5,29 @@
 }
 
 body {
-  background: #f4f5f7;
-  color: #1f2937;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 0%, rgba(59, 90, 220, 0.35), transparent 60%),
+    radial-gradient(ellipse 70% 60% at 90% 100%, rgba(124, 58, 237, 0.28), transparent 60%),
+    linear-gradient(160deg, #070b1a 0%, #0d1230 50%, #120d2e 100%);
+  background-attachment: fixed;
+  color: #e2e8f0;
+  color-scheme: dark;
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #64748b;
+}
+
+select option {
+  background: #0f172a;
+  color: #f1f5f9;
 }

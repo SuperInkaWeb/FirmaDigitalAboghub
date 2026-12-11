@@ -28,12 +28,12 @@ export default function PaginaUsuarios() {
   }, []);
 
   return (
-    <main className="flex flex-1 items-start justify-center bg-gradient-to-b from-blue-50 to-gray-100 p-4">
-      <div className="w-full max-w-3xl space-y-6 rounded-2xl bg-white p-8 shadow-lg ring-1 ring-gray-200">
+    <main className="flex flex-1 items-start justify-center  p-4">
+      <div className="w-full max-w-3xl space-y-6 rounded-2xl bg-slate-900/70 backdrop-blur-xl p-8 shadow-2xl shadow-black/40 ring-1 ring-white/10">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">👥 Usuarios registrados</h1>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-slate-400">
               {sesion?.rol === "admin"
                 ? "Elige quién es administrador."
                 : "Personas registradas en Firma App."}
@@ -41,7 +41,7 @@ export default function PaginaUsuarios() {
           </div>
           <Link
             href="/"
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+            className="rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10"
           >
             ← Volver
           </Link>
@@ -49,7 +49,7 @@ export default function PaginaUsuarios() {
         {sesion ? (
           <ListaUsuarios token={sesion.token} puedeCambiar={sesion.rol === "admin"} />
         ) : (
-          <p className="text-sm text-gray-600">{aviso}</p>
+          <p className="text-sm text-slate-300">{aviso}</p>
         )}
       </div>
     </main>

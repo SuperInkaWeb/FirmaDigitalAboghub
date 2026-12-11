@@ -44,11 +44,11 @@ function nombreDeDescarga(res: Response, porDefecto: string): string {
 }
 
 const estiloCampo =
-  "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none";
+  "mt-1 w-full rounded-lg border border-white/15 px-3 py-2 focus:border-blue-400 focus:outline-none";
 const estiloArchivo =
-  "mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-medium hover:file:bg-gray-200";
+  "mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:font-medium hover:file:bg-white/20";
 const estiloBotonAzul =
-  "w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50";
+  "w-full rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
 
 export default function Inicio() {
   // Despertar el servidor apenas se abre la página (en el plan gratis de Render
@@ -58,10 +58,10 @@ export default function Inicio() {
   }, []);
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-gradient-to-b from-blue-50 to-gray-100 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg ring-1 ring-gray-200 has-[form]:max-w-2xl">
+    <main className="flex flex-1 items-center justify-center  p-4">
+      <div className="w-full max-w-md rounded-2xl bg-slate-900/70 backdrop-blur-xl p-8 shadow-2xl shadow-black/40 ring-1 ring-white/10 has-[form]:max-w-2xl">
         <header className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white">
+          <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-r from-blue-600 to-indigo-600 text-white">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8" aria-hidden="true">
               <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
               <path d="M14 3v5h5" />
@@ -69,7 +69,7 @@ export default function Inicio() {
             </svg>
           </span>
           <h1 className="text-2xl font-semibold">Firma App</h1>
-          <p className="text-sm text-gray-500">Firma de documentos PDF</p>
+          <p className="text-sm text-slate-400">Firma de documentos PDF</p>
         </header>
         <Cuenta formulario={(sesion, salir) => <FormularioFirma sesion={sesion} onSalir={salir} />} />
       </div>
@@ -260,10 +260,10 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
       </label>
 
       {!usaCertificado && (
-        <div className="rounded-lg bg-gray-50 px-4 py-3 ring-1 ring-gray-200">
-          <p className="text-xs text-gray-500">Firmarás como</p>
+        <div className="rounded-lg bg-white/5 px-4 py-3 ring-1 ring-white/10">
+          <p className="text-xs text-slate-400">Firmarás como</p>
           <p className="font-semibold">{sesion.firmante.nombre}</p>
-          <p className="text-sm text-gray-600">{sesion.firmante.identificacion}</p>
+          <p className="text-sm text-slate-300">{sesion.firmante.identificacion}</p>
         </div>
       )}
 
@@ -316,11 +316,11 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
           <button
             type="button"
             onClick={usarMiUbicacion}
-            className="mt-1 text-xs text-blue-600 underline"
+            className="mt-1 text-xs text-blue-300 underline"
           >
             📍 Detectar mi ubicación
           </button>
-          {estadoLugar && <span className="block text-xs text-gray-500">{estadoLugar}</span>}
+          {estadoLugar && <span className="block text-xs text-slate-400">{estadoLugar}</span>}
         </label>
         <label className="block">
           <span className="text-sm font-medium">Motivo (opcional)</span>
@@ -380,21 +380,18 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
           <a
             href={resultado.url}
             download={resultado.nombre}
-            className="block w-full rounded-lg bg-green-600 px-4 py-2.5 text-center font-medium text-white hover:bg-green-700"
+            className="block w-full rounded-lg bg-linear-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-center font-medium text-white hover:brightness-110"
           >
             Descargar {resultado.nombre}
           </a>
         </div>
       )}
 
-      <p className="text-xs leading-relaxed text-gray-500">
+      <p className="text-xs leading-relaxed text-slate-400">
         {usaCertificado
           ? "Tu certificado y su contraseña se usan solo en memoria para firmar y no se guardan. La validez de la firma la da tu certificado digital, no esta app."
           : "Firma electrónica simple (no acreditada). La fecha y la hora se ponen solas al firmar."}
       </p>
-      <button type="button" onClick={onSalir} className="text-xs text-gray-500 underline">
-        Salir
-      </button>
     </form>
   );
 }
@@ -402,7 +399,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
 function Aviso({ tipo, children }: { tipo: "error" | "ok"; children: React.ReactNode }) {
   const estilo =
     tipo === "error"
-      ? "bg-red-50 text-red-700 ring-red-200"
-      : "bg-green-50 text-green-700 ring-green-200";
+      ? "bg-red-500/10 text-red-300 ring-red-400/30"
+      : "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30";
   return <div className={`rounded-lg px-3 py-2 text-sm ring-1 ${estilo}`}>{children}</div>;
 }

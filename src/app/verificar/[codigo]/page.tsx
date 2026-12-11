@@ -6,7 +6,7 @@ type Props = { params: Promise<{ codigo: string }> };
 // Página a la que lleva el QR del sello: /verificar/<código>
 export default function PaginaCodigo({ params }: Props) {
   return (
-    <Suspense fallback={<p className="p-8 text-center text-gray-500">Cargando...</p>}>
+    <Suspense fallback={<p className="p-8 text-center text-slate-400">Cargando...</p>}>
       <Contenido params={params} />
     </Suspense>
   );

@@ -21,12 +21,12 @@ export const NOMBRE_ROL: Record<Rol, string> = {
 };
 
 const estiloCampo =
-  "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none";
+  "mt-1 w-full rounded-lg border border-white/15 px-3 py-2 focus:border-blue-400 focus:outline-none";
 const estiloBoton =
-  "w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50";
+  "w-full rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
 
 const estiloSecundario =
-  "rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100";
+  "rounded-lg border border-white/15 text-sm font-medium text-slate-300 hover:bg-white/10";
 
 // Un solo cliente por página: la respuesta de Auth0 solo se puede leer una vez
 let cliente: Promise<{ auth0: Auth0Client; token: string | null }> | null = null;
@@ -101,7 +101,7 @@ export default function Cuenta({
   }, [recibir]);
 
   if (!DOMINIO || !CLIENT_ID) {
-    return <p className="text-sm text-red-700">El inicio de sesión no está configurado.</p>;
+    return <p className="text-sm text-red-300">El inicio de sesión no está configurado.</p>;
   }
 
   const salir = () => auth0?.logout({ logoutParams: { returnTo: window.location.origin } });
@@ -122,13 +122,13 @@ export default function Cuenta({
           disabled={!auth0}
           aria-expanded={creando}
           onClick={() => setCreando(!creando)}
-          className="w-full rounded-lg border border-blue-600 px-4 py-2.5 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+          className="w-full rounded-lg border border-blue-400/60 px-4 py-2.5 font-medium text-blue-300 hover:bg-blue-500/10 disabled:opacity-50"
         >
           ✍️ Crear cuenta
         </button>
         {creando && (
-          <div className="rounded-xl bg-blue-50 p-3">
-            <p className="mb-2 text-center text-sm text-gray-600">¿Qué tipo de cuenta quieres?</p>
+          <div className="rounded-xl bg-blue-500/10 p-3">
+            <p className="mb-2 text-center text-sm text-slate-300">¿Qué tipo de cuenta quieres?</p>
             <div className="grid grid-cols-2 gap-3">
             {(["usuario", "admin"] as const).map((rol) => (
               <button
@@ -140,7 +140,7 @@ export default function Cuenta({
                   localStorage.setItem("tipoCuenta", rol);
                   auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup" } });
                 }}
-                className="rounded-lg border border-blue-600 bg-white px-3 py-2.5 font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                className="rounded-lg border border-blue-400/60 bg-white/5 px-3 py-2.5 font-medium text-blue-300 hover:bg-blue-500/20 disabled:opacity-50"
               >
                 {rol === "usuario" ? "👤 " : "🛡️ "}
                 {NOMBRE_ROL[rol]}
@@ -149,8 +149,8 @@ export default function Cuenta({
             </div>
           </div>
         )}
-        {error && <p className="text-sm text-red-700">{error}</p>}
-        <p className="border-t border-gray-200 pt-4 text-center text-xs text-gray-500">
+        {error && <p className="text-sm text-red-300">{error}</p>}
+        <p className="border-t border-white/10 pt-4 text-center text-xs text-slate-400">
           ¿Solo quieres comprobar si un documento es auténtico?
         </p>
         <Link href="/verificar" className={`${estiloSecundario} block px-4 py-2.5 text-center`}>
@@ -162,31 +162,29 @@ export default function Cuenta({
 
   return (
     <div className="space-y-4">
-      {error && <p className="text-sm text-red-700">{error}</p>}
-      {!datos && !error && <p className="text-sm text-gray-500">Abriendo tu cuenta...</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
+      {!datos && !error && <p className="text-sm text-slate-400">Abriendo tu cuenta...</p>}
       {datos && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-gray-600">
-            {datos.correo} · <b>{NOMBRE_ROL[datos.rol]}</b>
-          </p>
-          <Link href="/verificar" className={`${estiloSecundario} px-3 py-1.5`}>
-            🔍 Verificar un documento
-          </Link>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <p className="text-sm text-slate-300">{datos.correo}</p>
+          <span className="rounded-full bg-blue-500/20 px-3 py-0.5 text-xs font-semibold text-blue-200 ring-1 ring-blue-400/30">
+            {NOMBRE_ROL[datos.rol]}
+          </span>
         </div>
       )}
       {datos?.rol === "admin" && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-purple-50 px-4 py-3 ring-1 ring-purple-200">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-purple-500/10 px-4 py-3 ring-1 ring-purple-400/30">
           <div>
-            <h2 className="font-semibold text-purple-900">
+            <h2 className="font-semibold text-purple-200">
               Panel de {NOMBRE_ROL[datos.rol].toLowerCase()}
             </h2>
-            <p className="text-xs text-purple-800">
+            <p className="text-xs text-purple-300">
               Mira quién está registrado y cambia sus roles.
             </p>
           </div>
           <Link
             href="/usuarios"
-            className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800"
+            className="rounded-lg bg-linear-to-r from-violet-700 to-purple-700 px-4 py-2 text-sm font-medium text-white hover:brightness-110"
           >
             👥 Ver usuarios →
           </Link>
@@ -202,15 +200,20 @@ export default function Cuenta({
       ) : (
         <>
           {datos?.dni && (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
+            <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200 ring-1 ring-amber-400/30">
               Para firmar documentos, primero verifica tu identidad.
             </p>
           )}
-          <button type="button" onClick={salir} className="text-xs text-gray-500 underline">
-            Salir
-          </button>
         </>
       )}
+      <div className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
+        <Link href="/verificar" className={`${estiloSecundario} px-4 py-2.5 text-center`}>
+          🔍 Verificar un documento
+        </Link>
+        <button type="button" onClick={salir} className={`${estiloSecundario} px-4 py-2.5`}>
+          Salir
+        </button>
+      </div>
     </div>
   );
 }
@@ -228,7 +231,7 @@ const MENSAJES_DNI: Record<string, string> = {
 };
 
 const BOTON_SUAVE =
-  "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50";
+  "rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 disabled:opacity-50";
 
 // Cuenta sin datos: con verificación de identidad el nombre y el documento salen
 // del propio documento; solo sin ella se escriben a mano.
@@ -340,18 +343,18 @@ function VerificarDni({ token, onVerificado, completar = false }: {
   let intro = MENSAJES_DNI[estado] ?? "";
   if (estado === "sin_iniciar") {
     intro = selfie
-      ? "Verifica que eres el titular de tu documento: tu nombre y número de documento se toman de él. Te lleva a la página de Didit (EE. UU.), donde enviarás una foto de tu documento y una selfie. Al terminar, vuelves aquí."
+      ? "Verificaremos tu documento y una selfie. Tu nombre y cédula se toman de él."
       : "Comprueba que tu documento exista y esté a tu nombre. El número se envía a un servicio externo de consulta.";
   }
 
   return (
-    <section className="space-y-3 rounded-xl bg-white px-4 py-3 ring-1 ring-gray-200">
+    <section className="space-y-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
       <h2 className="font-semibold">{selfie ? "Verificación de identidad" : "Comprobación del documento"}</h2>
-      <p className="text-sm text-gray-700">{intro}</p>
+      <p className="text-sm text-slate-300">{intro}</p>
       {!selfie && estado === "verificado" && (
-        <p className="text-xs text-gray-500">Esto no comprueba que seas su titular.</p>
+        <p className="text-xs text-slate-400">Esto no comprueba que seas su titular.</p>
       )}
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
       {estado === "sin_iniciar" || estado === "no_encontrado" || (selfie && ["rechazado", "no_coincide", "sin_datos"].includes(estado)) ? (
         <button type="button" disabled={cargando} onClick={selfie ? empezar : comprobar} className={estiloBoton}>
           {selfie ? (estado === "sin_iniciar" ? "🪪 Verificar mi identidad" : "🔁 Intentar de nuevo") : cargando ? "Comprobando..." : "🪪 Comprobar mi documento"}
@@ -362,7 +365,7 @@ function VerificarDni({ token, onVerificado, completar = false }: {
           <button type="button" disabled={cargando} onClick={() => revisar()} className={BOTON_SUAVE}>
             {cargando ? "Revisando..." : "Revisar resultado"}
           </button>
-          <button type="button" disabled={cargando} onClick={empezar} className="px-4 py-2 text-sm text-gray-500 underline hover:text-gray-700 disabled:opacity-50">
+          <button type="button" disabled={cargando} onClick={empezar} className="px-4 py-2 text-sm text-slate-400 underline hover:text-white disabled:opacity-50">
             Empezar de nuevo
           </button>
         </div>
@@ -396,7 +399,7 @@ function HacerseAdmin({ token, onListo }: { token: string; onListo: (d: Datos) =
 
   if (!abierto) {
     return (
-      <button type="button" onClick={() => setAbierto(true)} className="text-xs text-blue-700 underline">
+      <button type="button" onClick={() => setAbierto(true)} className="text-xs text-blue-300 underline">
         🛡️ Soy administrador: tengo un código
       </button>
     );
@@ -404,7 +407,7 @@ function HacerseAdmin({ token, onListo }: { token: string; onListo: (d: Datos) =
   return (
     <form onSubmit={enviar} className="space-y-2">
       <CampoCodigo valor={codigo} onCambio={setCodigo} />
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
       <button type="submit" className={estiloBoton}>
         Activar administrador
       </button>
@@ -493,7 +496,7 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
         </select>
       </label>
       {tipo === "admin" && <CampoCodigo valor={codigo} onCambio={setCodigo} />}
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-red-300">{error}</p>}
       <button type="submit" disabled={guardando} className={estiloBoton}>
         {guardando ? "Guardando..." : "Guardar mis datos"}
       </button>
