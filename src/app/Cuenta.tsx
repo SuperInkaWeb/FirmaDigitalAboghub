@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
@@ -9,7 +9,7 @@ const DOMINIO = process.env.NEXT_PUBLIC_AUTH0_DOMAIN ?? "";
 const CLIENT_ID = process.env.NEXT_PUBLIC_AUTH0_CLIENT_ID ?? "";
 
 type Rol = "admin" | "usuario";
-export type Datos = { correo: string; nombre: string; dni: string; rol: Rol };
+export type Datos = { correo: string; nombre: string; dni: string; rol: Rol; puede_firmar?: boolean };
 export type SesionCuenta = {
   cabeceras: Record<string, string>;
   firmante: { nombre: string; identificacion: string };
@@ -66,13 +66,21 @@ export default function Cuenta({
 
   const recibir = useCallback((nuevos: Datos, idToken: string) => {
     setDatos(nuevos);
-    if (nuevos.dni) {
+    // Sin verificar no hay formulario de firma (el servidor también lo exige)
+    if (nuevos.dni && nuevos.puede_firmar !== false) {
       setSesion({
         cabeceras: { Authorization: `Bearer ${idToken}` },
         firmante: { nombre: nuevos.nombre, identificacion: nuevos.dni },
       });
     }
   }, []);
+
+  // Al verificarse la identidad se vuelve a pedir la cuenta, para abrir la firma
+  const recargar = useCallback(async () => {
+    if (!token) return;
+    const res = await fetch(`${API_URL}/yo`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) recibir(await res.json(), token);
+  }, [token, recibir]);
 
   useEffect(() => {
     if (!DOMINIO || !CLIENT_ID) return;
@@ -185,14 +193,21 @@ export default function Cuenta({
         </section>
       )}
       {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}
-      {datos?.dni && <VerificarDni token={token} />}
+      {datos?.dni && <VerificarDni token={token} onVerificado={recargar} />}
       {datos?.dni && datos.rol === "usuario" && <HacerseAdmin token={token} onListo={setDatos} />}
       {sesion ? (
         formulario(sesion, salir)
       ) : (
-        <button type="button" onClick={salir} className="text-xs text-gray-500 underline">
-          Salir
-        </button>
+        <>
+          {datos?.dni && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
+              Para firmar documentos, primero verifica tu identidad.
+            </p>
+          )}
+          <button type="button" onClick={salir} className="text-xs text-gray-500 underline">
+            Salir
+          </button>
+        </>
       )}
     </div>
   );
@@ -211,7 +226,7 @@ const MENSAJES_DNI: Record<string, string> = {
 const BOTON_SUAVE =
   "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50";
 
-function VerificarDni({ token }: { token: string }) {
+function VerificarDni({ token, onVerificado }: { token: string; onVerificado: () => void }) {
   const [info, setInfo] = useState<{ estado: string; modo: string } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -244,6 +259,13 @@ function VerificarDni({ token }: { token: string }) {
     }
     revisar();
   }, [revisar]);
+
+  const previo = useRef<string | null>(null);
+  useEffect(() => {
+    const ahora = info?.estado ?? null;
+    if (previo.current && previo.current !== "verificado" && ahora === "verificado") onVerificado();
+    previo.current = ahora;
+  }, [info?.estado, onVerificado]);
 
   const esperando = info?.modo === "selfie" && (info.estado === "pendiente" || info.estado === "en_revision");
   useEffect(() => {
