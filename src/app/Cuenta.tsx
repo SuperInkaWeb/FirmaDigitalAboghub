@@ -106,9 +106,13 @@ export default function Cuenta({
 
   const salir = () => auth0?.logout({ logoutParams: { returnTo: window.location.origin } });
 
+  // Mientras Auth0 revisa si ya hay sesión (p. ej. al volver de Didit) no se muestra
+  // el inicio: así la pantalla no salta de un lado a otro.
+  if (!token && !auth0 && !error) return <Esqueleto />;
+
   if (!token) {
     return (
-      <div className="space-y-4">
+      <div className="aparecer space-y-4">
         <button
           type="button"
           disabled={!auth0}
@@ -161,9 +165,9 @@ export default function Cuenta({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="aparecer space-y-4">
       {error && <p className="text-sm text-red-300">{error}</p>}
-      {!datos && !error && <p className="text-sm text-slate-400">Abriendo tu cuenta...</p>}
+      {!datos && !error && <Esqueleto />}
       {datos && (
         <div className="flex flex-col items-center gap-1 text-center">
           <p className="text-sm text-slate-300">{datos.correo}</p>
@@ -248,6 +252,16 @@ function SinDatos({ token, onGuardado, onVerificado }: {
   if (!modo) return null;
   if (modo !== "selfie") return <Registro token={token} onGuardado={onGuardado} />;
   return <VerificarDni token={token} onVerificado={onVerificado} completar />;
+}
+
+function Esqueleto() {
+  return (
+    <div className="animate-pulse space-y-3" aria-label="Cargando">
+      <div className="mx-auto h-4 w-48 rounded bg-white/10" />
+      <div className="mx-auto h-5 w-24 rounded-full bg-white/10" />
+      <div className="h-24 rounded-xl bg-white/5" />
+    </div>
+  );
 }
 
 function VerificarDni({ token, onVerificado, completar = false }: {
@@ -335,8 +349,9 @@ function VerificarDni({ token, onVerificado, completar = false }: {
     window.location.assign(datos.url);
   }
 
-  if (!info) return null;
+  if (!info) return <div className="h-24 animate-pulse rounded-xl bg-white/5" />;
   const { estado, modo } = info;
+  const listo = estado === "verificado";
   const selfie = modo === "selfie";
   const enCurso = estado === "pendiente" || estado === "en_revision";
 
@@ -348,9 +363,13 @@ function VerificarDni({ token, onVerificado, completar = false }: {
   }
 
   return (
-    <section className="space-y-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
-      <h2 className="font-semibold">{selfie ? "Verificación de identidad" : "Comprobación del documento"}</h2>
-      <p className="text-sm text-slate-300">{intro}</p>
+    <section
+      className={`aparecer space-y-3 rounded-xl px-4 py-3 ring-1 transition-colors ${
+        listo ? "bg-emerald-500/10 ring-emerald-400/25" : "bg-white/5 ring-white/10"
+      }`}
+    >
+      <h2 className={`font-semibold ${listo ? "text-emerald-100" : ""}`}>{selfie ? "Verificación de identidad" : "Comprobación del documento"}</h2>
+      <p className={`text-sm ${listo ? "text-emerald-200/90" : "text-slate-300"}`}>{intro}</p>
       {!selfie && estado === "verificado" && (
         <p className="text-xs text-slate-400">Esto no comprueba que seas su titular.</p>
       )}

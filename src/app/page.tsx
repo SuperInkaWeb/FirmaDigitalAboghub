@@ -59,7 +59,7 @@ export default function Inicio() {
 
   return (
     <main className="flex flex-1 items-center justify-center  p-4">
-      <div className="w-full max-w-md rounded-2xl bg-slate-900/70 backdrop-blur-xl p-8 shadow-2xl shadow-black/40 ring-1 ring-white/10 has-[form]:max-w-2xl">
+      <div className="w-full max-w-md rounded-2xl bg-slate-900/70 backdrop-blur-xl p-8 shadow-2xl shadow-black/40 ring-1 ring-white/10 transition-[max-width] duration-300 has-[form]:max-w-2xl">
         <header className="mb-6 flex flex-col items-center text-center">
           <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-r from-blue-600 to-indigo-600 text-white">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8" aria-hidden="true">
@@ -242,7 +242,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   }
 
   return (
-    <form onSubmit={firmar} className="space-y-4" autoComplete="off">
+    <form onSubmit={firmar} className="aparecer space-y-4" autoComplete="off">
       <label className="block">
         <span className="text-sm font-medium">Tipo de firma</span>
         <select
