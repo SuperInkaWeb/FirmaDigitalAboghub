@@ -155,6 +155,7 @@ export default function Cuenta({
         </section>
       )}
       {datos && !datos.dni && <Registro token={token} onGuardado={(d) => recibir(d, token)} />}
+      {datos?.dni && <VerificarDni token={token} />}
       {sesion ? (
         formulario(sesion, salir)
       ) : (
@@ -163,6 +164,87 @@ export default function Cuenta({
         </button>
       )}
     </div>
+  );
+}
+
+const MENSAJES_DNI: Record<string, string> = {
+  sin_iniciar: "Verifica que el DNI registrado sea tuyo, con tu documento y una selfie. Se abre una página nueva.",
+  pendiente: "Tienes una verificación en proceso. Cuando termines en la otra página, pulsa «Revisar resultado».",
+  en_revision: "Tu verificación está en revisión. Vuelve a pulsar «Revisar resultado» más tarde.",
+  verificado: "✅ Tu DNI está verificado.",
+  no_coincide: "El documento no coincide con el DNI que registraste.",
+  rechazado: "La verificación no se completó.",
+};
+
+function VerificarDni({ token }: { token: string }) {
+  const [estado, setEstado] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+
+  const revisar = useCallback(async () => {
+    setError("");
+    setCargando(true);
+    try {
+      const res = await fetch(`${API_URL}/verificar-dni/estado`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(await leerError(res));
+      setEstado((await res.json()).estado);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setCargando(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    revisar();
+  }, [revisar]);
+
+  async function iniciar() {
+    setError("");
+    setCargando(true);
+    try {
+      const res = await fetch(`${API_URL}/verificar-dni/iniciar`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(await leerError(res));
+      const { url } = await res.json();
+      window.open(url, "_blank", "noopener");
+      setEstado("pendiente");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  if (estado === null) return null;
+
+  const accion =
+    estado === "verificado" ? null : estado === "sin_iniciar" || estado === "no_coincide" || estado === "rechazado" ? (
+      <button type="button" disabled={cargando} onClick={iniciar} className={estiloBoton}>
+        {estado === "sin_iniciar" ? "🪪 Verificar mi DNI" : "🔁 Intentar de nuevo"}
+      </button>
+    ) : (
+      <button
+        type="button"
+        disabled={cargando}
+        onClick={revisar}
+        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+      >
+        {cargando ? "Revisando..." : "Revisar resultado"}
+      </button>
+    );
+
+  return (
+    <section className="space-y-3 rounded-xl bg-white px-4 py-3 ring-1 ring-gray-200">
+      <h2 className="font-semibold">Verificación de identidad</h2>
+      <p className="text-sm text-gray-700">{MENSAJES_DNI[estado] ?? ""}</p>
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      {accion}
+    </section>
   );
 }
 
