@@ -99,6 +99,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   const [estadoLugar, setEstadoLugar] = useState("");
   const [tamano, setTamano] = useState<Tamano>("pequeno");
   const [firmaMano, setFirmaMano] = useState<Blob | null>(null);
+  const [aMano, setAMano] = useState(false);
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
   const [error, setError] = useState("");
   const [firmando, setFirmando] = useState(false);
@@ -108,6 +109,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
     firmante: string;
     simple: boolean;
     codigo: string | null;
+    conSello: boolean; // con firma a mano el documento no lleva QR
   } | null>(null);
 
   const refCert = useRef<HTMLInputElement>(null);
@@ -178,6 +180,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   function validar(): string | null {
     if (!pdf) return "Elige el PDF que quieres firmar.";
     if (problemaPdf(pdf)) return problemaPdf(pdf);
+    if (aMano && !firmaMano) return "Dibuja tu firma o sube su foto (o elige «Solo el sello»).";
     if (usaCertificado) {
       if (!certificado) return "Elige tu certificado (.p12 o .pfx).";
       if (!/\.(p12|pfx)$/i.test(certificado.name)) return "El certificado debe ser un archivo .p12 o .pfx";
@@ -235,6 +238,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         firmante: decodeURIComponent(res.headers.get("X-Firmante") ?? ""),
         simple: res.headers.get("X-Tipo-Firma") === "simple",
         codigo: res.headers.get("X-Codigo-Verificacion"),
+        conSello: !aMano,
       });
 
       // Por seguridad: olvidar la contraseña y el certificado después de firmar
@@ -349,13 +353,14 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         </select>
       </label>
 
-      <FirmaMano onCambio={setFirmaMano} />
+      <FirmaMano onCambio={setFirmaMano} onModo={setAMano} />
 
       {pdf && (
         <UbicarFirma
           archivo={pdf}
           imagenSello={imagenSello}
           imagenFirma={urlFirmaMano}
+          aMano={aMano}
           tamano={tamano}
           onCambio={setUbicacion}
         />
@@ -373,7 +378,9 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
             Documento firmado por <b>{resultado.firmante}</b>.
             {resultado.codigo && (
               <>
-                {" "}Cualquiera puede comprobarlo escaneando el QR.
+                {" "}{resultado.conSello
+                  ? "Cualquiera puede comprobarlo escaneando el QR."
+                  : "Se puede comprobar subiendo el PDF en «Verificar un documento»."}
                 <Link href={`/verificar/${resultado.codigo}`} target="_blank" className="chip chip-verde mt-2 w-full">
                   <Icono nombre="buscar" />
                   Ver la comprobación

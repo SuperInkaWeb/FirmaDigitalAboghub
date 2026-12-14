@@ -18,13 +18,15 @@ type Props = {
   archivo: File;
   // Imagen real del sello (la genera el servidor), para que la vista previa sea idéntica
   imagenSello: string | null;
-  // Firma a mano que va encima del sello (null si no se usa)
+  // Firma a mano (null mientras no se haya dibujado o subido)
   imagenFirma: string | null;
+  // true: va solo la firma a mano, sin el sello
+  aMano: boolean;
   tamano: Tamano;
   onCambio: (ubicacion: Ubicacion) => void;
 };
 
-export default function UbicarFirma({ archivo, imagenSello, imagenFirma, tamano, onCambio }: Props) {
+export default function UbicarFirma({ archivo, imagenSello, imagenFirma, aMano, tamano, onCambio }: Props) {
   const [documento, setDocumento] = useState<PDFDocumentProxy | null>(null);
   const [pagina, setPagina] = useState(1);
   const [vista, setVista] = useState<{ viewport: PageViewport; escala: number } | null>(null);
@@ -37,8 +39,7 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, tamano,
   const arrastre = useRef<{ dx: number; dy: number } | null>(null);
 
   const anchoSello = ANCHOS_SELLO[tamano];
-  // Con firma a mano el recuadro mide el doble de alto (igual que en el servidor)
-  const altoSello = (anchoSello / PROPORCION_SELLO) * (imagenFirma ? 2 : 1);
+  const altoSello = anchoSello / PROPORCION_SELLO;
 
   // 1) Abrir el PDF (en el navegador; no se sube nada hasta pulsar Firmar)
   useEffect(() => {
@@ -177,13 +178,16 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, tamano,
               arrastre.current = null;
             }}
           >
-            {imagenFirma && (
+            {aMano ? (
+              imagenFirma ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imagenFirma} alt="Tu firma a mano" draggable={false} className="h-full w-full object-contain" />
+              ) : (
+                <span className="m-auto text-center text-xs text-blue-500">Tu firma</span>
+              )
+            ) : imagenSello ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={imagenFirma} alt="Tu firma a mano" draggable={false} className="h-1/2 w-full object-contain" />
-            )}
-            {imagenSello ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={imagenSello} alt="Firma" draggable={false} className={`w-full ${imagenFirma ? "h-1/2" : "h-full"}`} />
+              <img src={imagenSello} alt="Sello" draggable={false} className="h-full w-full" />
             ) : (
               <span className="w-full text-center text-xs text-blue-300">Firma</span>
             )}
@@ -191,7 +195,7 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, tamano,
         )}
       </div>
       <p className="text-xs text-slate-400">
-        Vista previa: al firmar, el QR lleva los datos reales y la hora exacta.
+        {aMano ? "Vista previa: así quedará tu firma." : "Vista previa: al firmar, el QR lleva los datos reales y la hora exacta."}
       </p>
     </div>
   );

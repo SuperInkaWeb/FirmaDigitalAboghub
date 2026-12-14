@@ -18,7 +18,10 @@ const OPCIONES: [Modo, string, "documento" | "pluma" | "camara"][] = [
 const ANCHO = 1200;
 const ALTO = 400;
 
-export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null) => void }) {
+export default function FirmaMano({ onCambio, onModo }: {
+  onCambio: (firma: Blob | null) => void;
+  onModo: (aMano: boolean) => void; // true: va la firma a mano en vez del sello
+}) {
   const [modo, setModo] = useState<Modo>("ninguna");
   const lienzo = useRef<HTMLCanvasElement>(null);
   const trazo = useRef<ReturnType<typeof crearTrazo> | null>(null);
@@ -47,7 +50,7 @@ export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null)
 
   return (
     <div className="space-y-2">
-      <span className="text-sm font-medium">Tu firma a mano (opcional)</span>
+      <span className="text-sm font-medium">¿Cómo quieres firmar?</span>
       <div className="grid grid-cols-3 gap-2">
         {OPCIONES.map(([valor, texto, icono]) => (
           <button
@@ -56,6 +59,7 @@ export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null)
             aria-pressed={modo === valor}
             onClick={() => {
               setModo(valor);
+              onModo(valor !== "ninguna");
               onCambio(null);
             }}
             className={`rounded-lg border px-2 py-2 text-sm ${
