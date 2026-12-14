@@ -73,3 +73,23 @@ select option {
   .chip-gris { --tono: #94a3b8; }
   .chip-verde { --tono: #34d399; }
 }
+
+/* Barra de carga con un degradado que va fluyendo */
+.barra-fluida::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #3b82f6, #8b5cf6, #22d3ee, transparent);
+  animation: fluir 1.4s ease-in-out infinite;
+}
+
+@keyframes fluir {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(240%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-fluida::after { animation-duration: 4s; }
+}

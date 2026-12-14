@@ -44,10 +44,12 @@ export default function Camara({
   function tomar() {
     const v = video.current;
     if (!v?.videoWidth) return;
+    // Máximo 1600 px: se ve bien y sube y se revisa mucho más rápido
+    const escala = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
     const lienzo = document.createElement("canvas");
-    lienzo.width = v.videoWidth;
-    lienzo.height = v.videoHeight;
-    lienzo.getContext("2d")!.drawImage(v, 0, 0);
+    lienzo.width = Math.round(v.videoWidth * escala);
+    lienzo.height = Math.round(v.videoHeight * escala);
+    lienzo.getContext("2d")!.drawImage(v, 0, 0, lienzo.width, lienzo.height);
     lienzo.toBlob((b) => b && onFoto(b), "image/jpeg", 0.92);
   }
 

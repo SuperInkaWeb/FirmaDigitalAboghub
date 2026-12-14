@@ -28,6 +28,26 @@ const boton =
 const campo =
   "w-full rounded-lg border border-white/15 px-3 py-2 focus:border-blue-400 focus:outline-none";
 
+// Animación mientras el servidor revisa las fotos
+function Revisando() {
+  return (
+    <div role="status" className="space-y-4 py-2">
+      <div className="relative mx-auto h-20 w-20">
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-r-violet-500 border-t-blue-400" />
+        <span className="absolute inset-2 animate-ping rounded-full bg-blue-500/20" />
+        <span className="absolute inset-3 flex items-center justify-center rounded-full bg-linear-to-br from-blue-600 to-violet-600 text-white">
+          <Icono nombre="identidad" className="h-7 w-7" />
+        </span>
+      </div>
+      <div>
+        <p className="font-semibold">Revisando tus fotos</p>
+        <p className="text-sm text-slate-400">Documento, rostro y datos. Puede tardar hasta un minuto.</p>
+      </div>
+      <div className="barra-fluida h-2 overflow-hidden rounded-full bg-white/10" />
+    </div>
+  );
+}
+
 export default function Verificacion() {
   const [codigo, setCodigo] = useState("");
   const [info, setInfo] = useState<Info | null>(null);
@@ -171,7 +191,7 @@ export default function Verificacion() {
 
             {paso === 4 && (
               <>
-                {enviando && <p className="animate-pulse text-slate-300">Revisando tus fotos...</p>}
+                {enviando && <Revisando />}
                 {error && <p className="text-sm text-red-300">{error}</p>}
                 {falta && !enviando && (
                   <form
