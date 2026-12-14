@@ -6,7 +6,7 @@ import VerificarFotos from "../VerificarFotos";
 
 // Lo que abre el QR en el celular: solo sirve para tomar las fotos de la cuenta
 // que creó el enlace, sin iniciar sesión, durante 15 minutos.
-type Info = { correo: string; tiene_datos: boolean; con_nombre: number[] };
+type Info = { correo: string; tiene_datos: boolean };
 
 export default function Celular() {
   const [enlace, setEnlace] = useState("");
@@ -50,7 +50,6 @@ export default function Celular() {
             <VerificarFotos
               cabeceras={{ "X-Enlace": enlace }}
               tieneDatos={info.tiene_datos}
-              conNombre={info.con_nombre}
               onVerificado={() => setListo(true)}
             />
           </>

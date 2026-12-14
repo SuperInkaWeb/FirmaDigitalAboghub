@@ -14,6 +14,8 @@ const MENSAJES: Record<string, string> = {
   numero_no_visible: "No pudimos leer ese número en la foto del documento. Revisa el número y sube una foto más nítida.",
   nombre_no_visible: "Los nombres escritos no aparecen en el documento. Escríbelos como figuran en él.",
   no_encontrado: "No se encontró ese número de documento.",
+  numero_no_leido: "No pudimos leer el número del documento. Repite la foto, más cerca y sin reflejos, o escríbelo abajo.",
+  nombre_no_leido: "No pudimos leer tu nombre. Repite la foto más nítida o escríbelo abajo.",
 };
 
 const campo =
@@ -36,12 +38,10 @@ type Props = {
   cabeceras: Record<string, string>;
   // Las cuentas que ya tienen nombre y número no los vuelven a escribir
   tieneDatos: boolean;
-  // Largos de documento cuyo nombre se consulta solo (no hay que escribirlo)
-  conNombre: number[];
   onVerificado: () => void;
 };
 
-export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVerificado }: Props) {
+export default function VerificarFotos({ cabeceras, tieneDatos, onVerificado }: Props) {
   const [numero, setNumero] = useState("");
   const [nombre, setNombre] = useState("");
   const [documento, setDocumento] = useState<Blob | null>(null);
@@ -51,7 +51,9 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
-  const pideNombre = !tieneDatos && numero.length >= 8 && !conNombre.includes(numero.length);
+  // Los campos solo aparecen si no se pudo leer el documento
+  const [pideNumero, setPideNumero] = useState(false);
+  const [pideNombre, setPideNombre] = useState(false);
 
   const vistaDocumento = useVista(documento);
   const vistaSelfie = useVista(selfie);
@@ -59,7 +61,6 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!tieneDatos && !/^\d{8,10}$/.test(numero)) return setError("Escribe tu número de DNI o cédula.");
     if (!documento) return setError("Sube la foto de tu documento.");
     if (!selfie) return setError("Toma tu selfie.");
 
@@ -76,7 +77,12 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
         body: datos,
       });
       if (!res.ok) throw new Error(await leerError(res));
-      const { estado } = await res.json();
+      const { estado, numero: leido } = await res.json();
+      if (estado === "numero_no_leido") setPideNumero(true);
+      if (estado === "nombre_no_leido") {
+        setPideNombre(true);
+        setNumero(leido);
+      }
       if (estado === "verificado") onVerificado();
       else setError(MENSAJES[estado] ?? "No se pudo verificar. Inténtalo de nuevo.");
     } catch (err) {
@@ -88,7 +94,7 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
 
   return (
     <form onSubmit={enviar} className="space-y-3">
-      {!tieneDatos && (
+      {!tieneDatos && pideNumero && (
         <label className="block">
           <span className="text-sm font-medium">DNI de Perú (8 números) o cédula de Ecuador (10)</span>
           <input

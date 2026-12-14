@@ -277,7 +277,7 @@ function Esqueleto() {
 function VerificarDni({ token, onVerificado, completar = false, tieneDatos = false }: {
   token: string; onVerificado: () => void; completar?: boolean; tieneDatos?: boolean;
 }) {
-  const [info, setInfo] = useState<{ estado: string; modo: string; con_nombre?: number[] } | null>(null);
+  const [info, setInfo] = useState<{ estado: string; modo: string } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const cabecera = { Authorization: `Bearer ${token}` };
@@ -371,7 +371,6 @@ function VerificarDni({ token, onVerificado, completar = false, tieneDatos = fal
         <VerificarFotos
           cabeceras={cabecera}
           tieneDatos={tieneDatos}
-          conNombre={info.con_nombre ?? []}
           onVerificado={() => setInfo({ ...info, estado: "verificado" })}
         />
       </section>
