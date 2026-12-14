@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_URL, leerError, pedirConReintentos } from "../api";
-import Icono from "../Icono";
+import ZonaPdf from "../ZonaPdf";
 
 const MAX_PDF_MB = 10;
 
@@ -75,7 +75,6 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
   const [firmas, setFirmas] = useState<FirmaRevisada[] | null>(null);
   const [errorPdf, setErrorPdf] = useState("");
   const [nombreArchivo, setNombreArchivo] = useState("");
-  const [arrastrando, setArrastrando] = useState(false);
 
   // Si se llegó desde un QR, buscar la firma registrada con ese código
   useEffect(() => {
@@ -207,39 +206,10 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
           <h2 className="font-medium">
             {codigo ? "2. ¿El PDF que tienes es el original?" : "Sube el PDF que quieres comprobar"}
           </h2>
-          <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              setArrastrando(true);
-            }}
-            onDragLeave={() => setArrastrando(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setArrastrando(false);
-              revisarPdf(e.dataTransfer.files[0]);
-            }}
-            className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center focus-within:ring-2 focus-within:ring-blue-500 hover:border-blue-400 hover:bg-blue-500/10 ${
-              arrastrando ? "border-blue-400 bg-blue-500/10" : "border-white/15"
-            }`}
-          >
-            <Icono nombre="documento" className="h-9 w-9 text-blue-300" />
-            <span className="text-sm text-slate-300">Arrastra tu PDF aquí o</span>
-            <span className="rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2 font-medium text-white">
-              Seleccionar archivo
-            </span>
-            <span className="max-w-full break-all text-xs text-slate-400">
-              {nombreArchivo || `Máximo ${MAX_PDF_MB} MB. El archivo solo se revisa, no se guarda.`}
-            </span>
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              onChange={(e) => {
-                revisarPdf(e.target.files?.[0]);
-                e.target.value = ""; // permite volver a revisar el mismo archivo
-              }}
-              className="sr-only"
-            />
-          </label>
+          <ZonaPdf
+            texto={nombreArchivo || `Máximo ${MAX_PDF_MB} MB. El archivo solo se revisa, no se guarda.`}
+            onArchivo={revisarPdf}
+          />
           {revisando && <Espera lento={lentoPdf} texto="Revisando el documento..." />}
           {errorPdf && <Caja color="rojo">{errorPdf}</Caja>}
           {firmas && <Resultado firmas={firmas} codigo={codigo} />}

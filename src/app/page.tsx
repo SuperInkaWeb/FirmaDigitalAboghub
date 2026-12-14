@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import FirmaMano from "./FirmaMano";
 import Link from "next/link";
 import Cuenta, { type SesionCuenta } from "./Cuenta";
+import ZonaPdf from "./ZonaPdf";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
 import { API_URL, leerError } from "./api";
 import Icono from "./Icono";
@@ -271,15 +272,10 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         </div>
       )}
 
-      <label className="block">
-        <span className="text-sm font-medium">Documento PDF (máx. {MAX_PDF_MB} MB)</span>
-        <input
-          type="file"
-          accept="application/pdf,.pdf"
-          onChange={(e) => setPdf(e.target.files?.[0] ?? null)}
-          className={estiloArchivo}
-        />
-      </label>
+      <div className="space-y-1">
+        <span className="text-sm font-medium">Documento PDF</span>
+        <ZonaPdf texto={pdf ? pdf.name : `Máximo ${MAX_PDF_MB} MB`} onArchivo={setPdf} />
+      </div>
 
       {usaCertificado && (
         <>
