@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Firma App — Frontend
 
-## Getting Started
+Página web de Firma App: iniciar sesión, verificar la identidad, firmar documentos PDF y comprobar firmas.
 
-First, run the development server:
+Backend: https://github.com/SuperInkaWeb/FirmaDigitalBackend
+
+Producción: https://firma-digital-app.vercel.app
+
+## Tecnologías
+
+Next.js 16 (React 19), TypeScript, Tailwind CSS 4, Auth0 y pdf.js.
+
+## Instalación local
+
+Necesita Node.js 20.9 o superior y el backend encendido.
 
 ```bash
+git clone https://github.com/SuperInkaWeb/FrimaDigitalFrontend.git
+cd FrimaDigitalFrontend
+npm install
+copy .env.example .env.local   # y completar los valores
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abrir http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuración (variables de entorno)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Para qué |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Dirección del backend |
+| `NEXT_PUBLIC_AUTH0_DOMAIN` | Dominio de Auth0 |
+| `NEXT_PUBLIC_AUTH0_CLIENT_ID` | Client ID de Auth0 |
 
-## Learn More
+Estas variables son visibles en el navegador: no poner aquí claves secretas.
 
-To learn more about Next.js, take a look at the following resources:
+## Despliegue en Vercel, paso a paso
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Publicar primero el backend y copiar su dirección.
+2. En [Vercel](https://vercel.com): *Add New* → *Project* → elegir este repositorio.
+3. Vercel reconoce Next.js solo. Agregar las tres variables de la tabla.
+4. Pulsar *Deploy*.
+5. Copiar la dirección que entrega Vercel.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+El plan gratuito de Vercel es solo para uso personal; para una empresa corresponde el plan Pro.
 
-## Deploy on Vercel
+## Conectar frontend y backend
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. En Vercel: `NEXT_PUBLIC_API_URL` = dirección del backend.
+2. En el backend: `ORIGENES_PERMITIDOS` y `URL_PUBLICA` = dirección del frontend.
+3. En Auth0: agregar la dirección del frontend en *Allowed Callback URLs*, *Allowed Logout URLs* y *Allowed Web Origins*.
+4. Volver a publicar ambos (*Redeploy*) para que tomen los cambios.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Los cambios en variables `NEXT_PUBLIC_*` necesitan volver a publicar el frontend.
+
+## Mantenimiento en producción
+
+- Cada cambio subido a `main` se publica solo.
+- Si falla, revisar *Deployments* en Vercel.
+- El código QR de cada documento firmado apunta a la dirección de esta página: conviene no cambiarla.
+
+## Pantallas
+
+| Ruta | Qué hace |
+|---|---|
+| `/` | Inicio de sesión y firma de documentos |
+| `/verificacion` | Fotos de documento y selfie |
+| `/verificar` | Comprobar un PDF firmado |
+| `/usuarios` | Usuarios registrados (administrador) |
