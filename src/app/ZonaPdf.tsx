@@ -1,14 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icono from "./Icono";
 
 // Cuadro grande para elegir un PDF: con el botón o arrastrándolo encima
 export default function ZonaPdf({ texto, onArchivo }: { texto: string; onArchivo: (archivo: File) => void }) {
   const [arrastrando, setArrastrando] = useState(false);
 
+  // Si el archivo se suelta fuera del cuadro, que el navegador no lo abra
+  // (se perdería lo que ya se llenó en la página)
+  useEffect(() => {
+    const frenar = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", frenar);
+    window.addEventListener("drop", frenar);
+    return () => {
+      window.removeEventListener("dragover", frenar);
+      window.removeEventListener("drop", frenar);
+    };
+  }, []);
+
   return (
     <label
+      onDragEnter={(e) => e.preventDefault()}
       onDragOver={(e) => {
         e.preventDefault();
         setArrastrando(true);
