@@ -415,7 +415,7 @@ function VerificarDni({ token, onVerificado, completar = false }: {
           <button type="button" disabled={cargando} onClick={() => revisar()} className={BOTON_SUAVE}>
             {cargando ? "Revisando..." : "Revisar resultado"}
           </button>
-          <button type="button" disabled={cargando} onClick={empezar} className="px-4 py-2 text-sm text-slate-400 underline hover:text-white disabled:opacity-50">
+          <button type="button" disabled={cargando} onClick={empezar} className="chip chip-gris">
             Empezar de nuevo
           </button>
         </div>
@@ -449,7 +449,7 @@ function HacerseAdmin({ token, onListo }: { token: string; onListo: (d: Datos) =
 
   if (!abierto) {
     return (
-      <button type="button" onClick={() => setAbierto(true)} className="text-xs text-blue-300 underline">
+      <button type="button" onClick={() => setAbierto(true)} className="chip chip-violeta w-full">
         <Icono nombre="escudo" />Soy administrador: tengo un código
       </button>
     );

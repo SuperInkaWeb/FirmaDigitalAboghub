@@ -23,7 +23,6 @@ const MENSAJES: Record<string, string> = {
 
 const boton =
   "w-full rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
-const enlaceSuave = "block w-full text-center text-sm text-blue-300 underline";
 const campo =
   "w-full rounded-lg border border-white/15 px-3 py-2 focus:border-blue-400 focus:outline-none";
 
@@ -135,7 +134,8 @@ export default function Verificacion() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={info.qr} alt="Código QR" className="mx-auto w-52 rounded-lg bg-white p-2" />
             <p className="text-xs text-slate-400">No compartas este código. Esta pantalla se actualiza sola.</p>
-            <button type="button" onClick={() => setVerQr(false)} className={enlaceSuave}>
+            <button type="button" onClick={() => setVerQr(false)} className="chip w-full">
+              <Icono nombre="camara" />
               Usar la cámara de este equipo
             </button>
           </>
@@ -198,7 +198,7 @@ export default function Verificacion() {
                   </form>
                 )}
                 {!enviando && (
-                  <button type="button" onClick={repetir} className={falta ? enlaceSuave : boton}>
+                  <button type="button" onClick={repetir} className={falta ? "chip chip-gris w-full" : boton}>
                     Repetir las fotos
                   </button>
                 )}
@@ -206,7 +206,8 @@ export default function Verificacion() {
             )}
 
             {paso === 1 && (
-              <label className={`${enlaceSuave} cursor-pointer`}>
+              <label className="chip chip-turquesa w-full">
+                <Icono nombre="documento" />
                 Subir una foto que ya tengo
                 <input
                   type="file"
@@ -217,7 +218,7 @@ export default function Verificacion() {
               </label>
             )}
             {paso === 1 && !desdeQr && (
-              <button type="button" onClick={() => setVerQr(true)} className={`${enlaceSuave} hidden sm:block`}>
+              <button type="button" onClick={() => setVerQr(true)} className="chip chip-violeta hidden w-full sm:flex">
                 <Icono nombre="celular" />
                 Hacerlo con mi celular
               </button>
@@ -229,7 +230,7 @@ export default function Verificacion() {
           </>
         )}
         {!listo && !desdeQr && (
-          <button type="button" onClick={() => window.location.assign("/")} className="text-xs text-slate-400 underline">
+          <button type="button" onClick={() => window.location.assign("/")} className="chip chip-gris w-full">
             Volver
           </button>
         )}

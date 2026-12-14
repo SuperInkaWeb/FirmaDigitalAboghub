@@ -44,3 +44,32 @@ select option {
 @media (prefers-reduced-motion: reduce) {
   .aparecer { animation: none; }
 }
+
+/* Botones secundarios: mismo estilo, color suave según para qué sirven */
+@layer components {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    cursor: pointer;
+    border-radius: 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--tono) 35%, transparent);
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--tono) 18%, transparent),
+      color-mix(in srgb, var(--tono) 8%, transparent));
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--tono) 35%, white);
+    transition: filter 0.15s, border-color 0.15s;
+    --tono: #60a5fa;
+  }
+  .chip:hover { filter: brightness(1.2); border-color: color-mix(in srgb, var(--tono) 60%, transparent); }
+  .chip:disabled { opacity: 0.5; cursor: default; }
+  .chip:focus-visible, .chip:focus-within { outline: 2px solid var(--tono); outline-offset: 2px; }
+  .chip-turquesa { --tono: #2dd4bf; }
+  .chip-violeta { --tono: #a78bfa; }
+  .chip-gris { --tono: #94a3b8; }
+  .chip-verde { --tono: #34d399; }
+}

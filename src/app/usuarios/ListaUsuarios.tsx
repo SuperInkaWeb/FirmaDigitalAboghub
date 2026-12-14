@@ -121,7 +121,7 @@ export default function ListaUsuarios({
                 DNI {u.dni} · {u.correo}
               </span>
               {u.fotos && (
-                <button type="button" onClick={() => verFotos(u.correo)} className="text-xs text-blue-300 underline">
+                <button type="button" onClick={() => verFotos(u.correo)} className="chip mt-1">
                   {viendo?.correo === u.correo ? "Ocultar fotos" : "Ver documento y selfie"}
                 </button>
               )}

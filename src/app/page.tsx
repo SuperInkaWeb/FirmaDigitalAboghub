@@ -322,7 +322,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
           <button
             type="button"
             onClick={usarMiUbicacion}
-            className="mt-1 text-xs text-blue-300 underline"
+            className="chip chip-turquesa mt-2 w-full"
           >
             <Icono nombre="ubicacion" />Detectar mi ubicación
           </button>
@@ -378,11 +378,11 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
             Documento firmado por <b>{resultado.firmante}</b>.
             {resultado.codigo && (
               <>
-                {" "}Cualquiera puede comprobarlo escaneando el QR o en{" "}
-                <Link href={`/verificar/${resultado.codigo}`} target="_blank" className="underline">
-                  este enlace
+                {" "}Cualquiera puede comprobarlo escaneando el QR.
+                <Link href={`/verificar/${resultado.codigo}`} target="_blank" className="chip chip-verde mt-2 w-full">
+                  <Icono nombre="buscar" />
+                  Ver la comprobación
                 </Link>
-                .
               </>
             )}
           </Aviso>

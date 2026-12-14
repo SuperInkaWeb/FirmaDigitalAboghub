@@ -100,7 +100,8 @@ export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null)
             onPointerUp={terminar}
             onPointerCancel={terminar}
           />
-          <button type="button" onClick={borrar} className="text-xs text-blue-300 underline">
+          <button type="button" onClick={borrar} className="chip chip-gris">
+            <Icono nombre="repetir" />
             Borrar y volver a dibujar
           </button>
         </>
