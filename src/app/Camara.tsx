@@ -11,7 +11,7 @@ export default function Camara({
 }: {
   frontal: boolean; // true: cámara de adelante (selfie); false: la de atrás si existe
   onFoto: (foto: Blob) => void;
-  onCerrar: () => void;
+  onCerrar?: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState("");
@@ -64,7 +64,7 @@ export default function Camara({
           className={`w-full rounded-lg ${frontal ? "-scale-x-100" : ""}`}
         />
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid gap-2 ${onCerrar ? "grid-cols-2" : ""}`}>
         <button
           type="button"
           onClick={tomar}
@@ -73,13 +73,15 @@ export default function Camara({
         >
           <Icono nombre="camara" />Tomar foto
         </button>
-        <button
-          type="button"
-          onClick={onCerrar}
-          className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-300 hover:bg-white/10"
-        >
-          Cancelar
-        </button>
+        {onCerrar && (
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-300 hover:bg-white/10"
+          >
+            Cancelar
+          </button>
+        )}
       </div>
     </div>
   );

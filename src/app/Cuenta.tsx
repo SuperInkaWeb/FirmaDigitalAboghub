@@ -4,8 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link";
 import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
-import VerificarFotos from "./VerificarFotos";
-import EnCelular from "./EnCelular";
 import Icono from "./Icono";
 
 const DOMINIO = process.env.NEXT_PUBLIC_AUTH0_DOMAIN ?? "";
@@ -200,7 +198,7 @@ export default function Cuenta({
       {datos && !datos.dni && (
         <SinDatos token={token} onGuardado={(d) => recibir(d, token)} onVerificado={recargar} />
       )}
-      {datos?.dni && <VerificarDni token={token} onVerificado={recargar} tieneDatos />}
+      {datos?.dni && <VerificarDni token={token} onVerificado={recargar} />}
       {datos?.dni && datos.rol === "usuario" && <HacerseAdmin token={token} onListo={setDatos} />}
       {sesion ? (
         formulario(sesion, salir)
@@ -274,8 +272,8 @@ function Esqueleto() {
   );
 }
 
-function VerificarDni({ token, onVerificado, completar = false, tieneDatos = false }: {
-  token: string; onVerificado: () => void; completar?: boolean; tieneDatos?: boolean;
+function VerificarDni({ token, onVerificado, completar = false }: {
+  token: string; onVerificado: () => void; completar?: boolean;
 }) {
   const [info, setInfo] = useState<{ estado: string; modo: string } | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -363,19 +361,25 @@ function VerificarDni({ token, onVerificado, completar = false, tieneDatos = fal
   const { estado, modo } = info;
   const listo = estado === "verificado";
 
+  // Verificación propia: un solo botón que lleva a la página de las fotos
+  async function irAFotos() {
+    const datos = await pedir("/verificar-identidad/enlace");
+    if (datos) window.location.assign(`/verificacion#${datos.codigo}`);
+  }
+
   if (modo === "propia" && !listo) {
     return (
       <section className="aparecer space-y-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
         <h2 className="font-semibold">Verificación de identidad</h2>
-        <EnCelular token={token} onVerificado={() => setInfo({ ...info, estado: "verificado" })} />
-        <VerificarFotos
-          cabeceras={cabecera}
-          tieneDatos={tieneDatos}
-          onVerificado={() => setInfo({ ...info, estado: "verificado" })}
-        />
+        {error && <p className="text-sm text-red-300">{error}</p>}
+        <button type="button" disabled={cargando} onClick={irAFotos} className={estiloBoton}>
+          <Icono nombre="identidad" />
+          Verificar mi identidad
+        </button>
       </section>
     );
   }
+
   const selfie = modo === "selfie";
   const enCurso = estado === "pendiente" || estado === "en_revision";
 
