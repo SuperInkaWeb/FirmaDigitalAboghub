@@ -107,7 +107,7 @@ export default function Cuenta({
 
   const salir = () => auth0?.logout({ logoutParams: { returnTo: window.location.origin } });
 
-  // Mientras Auth0 revisa si ya hay sesión (p. ej. al volver de Didit) no se muestra
+  // Mientras Auth0 revisa si ya hay sesión no se muestra
   // el inicio: así la pantalla no salta de un lado a otro.
   if (!token && !auth0 && !error) return <Esqueleto />;
 
@@ -233,17 +233,10 @@ export default function Cuenta({
 const MENSAJES_DNI: Record<string, string> = {
   verificado: "✅ Tu identidad está verificada.",
   no_coincide: "El documento no coincide con el número que registraste.",
-  duplicado: "Ese documento ya está registrado en otra cuenta.",
-  sin_datos: "No pudimos leer tu nombre y número de documento. Intenta de nuevo con una foto más clara.",
   no_encontrado: "No se encontró ese número de documento.",
   no_disponible: "La comprobación todavía no está disponible para tu documento.",
-  pendiente: "Estamos esperando el resultado de tu verificación. Se actualiza sola; si tarda, pulsa «Revisar resultado».",
-  en_revision: "Tu verificación está en revisión. Vuelve a pulsar «Revisar resultado» más tarde.",
-  rechazado: "La verificación no se completó.",
+  sin_iniciar: "Comprueba que tu documento exista y esté a tu nombre. El número se envía a un servicio externo de consulta.",
 };
-
-const BOTON_SUAVE =
-  "rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 disabled:opacity-50";
 
 // Cuenta sin datos: con verificación de identidad el nombre y el documento salen
 // del propio documento; solo sin ella se escriben a mano.
@@ -280,12 +273,7 @@ function VerificarDni({ token, onVerificado, completar = false }: {
   const [error, setError] = useState("");
   const cabecera = { Authorization: `Bearer ${token}` };
 
-  // En silencio: se repite solo mientras se espera, sin parpadeos ni errores en pantalla
-  const revisar = useCallback(async (silencio = false) => {
-    if (!silencio) {
-      setError("");
-      setCargando(true);
-    }
+  const revisar = useCallback(async () => {
     try {
       const res = await fetch(`${API_URL}/verificar-dni/estado`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -293,18 +281,11 @@ function VerificarDni({ token, onVerificado, completar = false }: {
       if (!res.ok) throw new Error(await leerError(res));
       setInfo(await res.json());
     } catch (err) {
-      if (!silencio) setError((err as Error).message);
-    } finally {
-      if (!silencio) setCargando(false);
+      setError((err as Error).message);
     }
   }, [token]);
 
   useEffect(() => {
-    // Al volver de Didit, la dirección trae datos de la sesión: se limpian
-    const url = new URL(window.location.href);
-    if (url.searchParams.has("verificationSessionId")) {
-      window.history.replaceState({}, "", url.pathname);
-    }
     revisar();
   }, [revisar]);
 
@@ -314,23 +295,6 @@ function VerificarDni({ token, onVerificado, completar = false }: {
     if ((completar || previo.current) && previo.current !== "verificado" && ahora === "verificado") onVerificado();
     previo.current = ahora;
   }, [info?.estado, onVerificado, completar]);
-
-  const esperando = info?.modo === "selfie" && (info.estado === "pendiente" || info.estado === "en_revision");
-  useEffect(() => {
-    if (!esperando) return;
-    let vueltas = 0;
-    const cada = setInterval(() => {
-      // Hasta 5 minutos; después queda el botón «Revisar resultado»
-      if (++vueltas > 75) clearInterval(cada);
-      else revisar(true);
-    }, 4000);
-    const alVolver = () => revisar(true);
-    window.addEventListener("focus", alVolver);
-    return () => {
-      clearInterval(cada);
-      window.removeEventListener("focus", alVolver);
-    };
-  }, [esperando, revisar]);
 
   async function pedir(ruta: string) {
     setError("");
@@ -349,12 +313,6 @@ function VerificarDni({ token, onVerificado, completar = false }: {
   async function comprobar() {
     const datos = await pedir("/verificar-dni");
     if (datos) setInfo({ modo: "consulta", estado: datos.estado });
-  }
-
-  async function empezar() {
-    const datos = await pedir("/verificar-dni/iniciar");
-    if (!datos) return;
-    window.location.assign(datos.url);
   }
 
   if (!info) return <div className="h-24 animate-pulse rounded-xl bg-white/5" />;
@@ -382,43 +340,25 @@ function VerificarDni({ token, onVerificado, completar = false }: {
     );
   }
 
-  const selfie = modo === "selfie";
-  const enCurso = estado === "pendiente" || estado === "en_revision";
-
-  let intro = MENSAJES_DNI[estado] ?? "";
-  if (estado === "sin_iniciar") {
-    intro = selfie
-      ? "Verificaremos tu documento y una selfie. Tu nombre y cédula se toman de él."
-      : "Comprueba que tu documento exista y esté a tu nombre. El número se envía a un servicio externo de consulta.";
-  }
-
   return (
     <section
       className={`aparecer space-y-3 rounded-xl px-4 py-3 ring-1 transition-colors ${
         listo ? "bg-emerald-500/10 ring-emerald-400/25" : "bg-white/5 ring-white/10"
       }`}
     >
-      <h2 className={`font-semibold ${listo ? "text-emerald-100" : ""}`}>{selfie ? "Verificación de identidad" : "Comprobación del documento"}</h2>
-      <p className={`text-sm ${listo ? "text-emerald-200/90" : "text-slate-300"}`}>{intro}</p>
-      {!selfie && estado === "verificado" && (
+      <h2 className={`font-semibold ${listo ? "text-emerald-100" : ""}`}>
+        {modo === "propia" ? "Verificación de identidad" : "Comprobación del documento"}
+      </h2>
+      <p className={`text-sm ${listo ? "text-emerald-200/90" : "text-slate-300"}`}>{MENSAJES_DNI[estado] ?? ""}</p>
+      {modo === "consulta" && listo && (
         <p className="text-xs text-slate-400">Esto no comprueba que seas su titular.</p>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}
-      {estado === "sin_iniciar" || estado === "no_encontrado" || (selfie && ["rechazado", "no_coincide", "sin_datos"].includes(estado)) ? (
-        <button type="button" disabled={cargando} onClick={selfie ? empezar : comprobar} className={estiloBoton}>
-          <Icono nombre={selfie && estado !== "sin_iniciar" ? "repetir" : "identidad"} />
-          {selfie ? (estado === "sin_iniciar" ? "Verificar mi identidad" : "Intentar de nuevo") : cargando ? "Comprobando..." : "Comprobar mi documento"}
+      {(estado === "sin_iniciar" || estado === "no_encontrado") && (
+        <button type="button" disabled={cargando} onClick={comprobar} className={estiloBoton}>
+          <Icono nombre="identidad" />
+          {cargando ? "Comprobando..." : "Comprobar mi documento"}
         </button>
-      ) : null}
-      {selfie && enCurso && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={cargando} onClick={() => revisar()} className={BOTON_SUAVE}>
-            {cargando ? "Revisando..." : "Revisar resultado"}
-          </button>
-          <button type="button" disabled={cargando} onClick={empezar} className="chip chip-gris">
-            Empezar de nuevo
-          </button>
-        </div>
       )}
     </section>
   );
