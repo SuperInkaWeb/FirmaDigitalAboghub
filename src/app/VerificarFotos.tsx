@@ -31,7 +31,8 @@ function useVista(foto: Blob | null): string | null {
 }
 
 type Props = {
-  token: string;
+  // Sesión de la cuenta, o el código del QR cuando se abre en el celular
+  cabeceras: Record<string, string>;
   // Las cuentas que ya tienen nombre y número no los vuelven a escribir
   tieneDatos: boolean;
   // Largos de documento cuyo nombre se consulta solo (no hay que escribirlo)
@@ -39,7 +40,7 @@ type Props = {
   onVerificado: () => void;
 };
 
-export default function VerificarFotos({ token, tieneDatos, conNombre, onVerificado }: Props) {
+export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVerificado }: Props) {
   const [numero, setNumero] = useState("");
   const [nombre, setNombre] = useState("");
   const [documento, setDocumento] = useState<Blob | null>(null);
@@ -70,7 +71,7 @@ export default function VerificarFotos({ token, tieneDatos, conNombre, onVerific
     try {
       const res = await fetch(`${API_URL}/verificar-identidad`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: cabeceras,
         body: datos,
       });
       if (!res.ok) throw new Error(await leerError(res));
@@ -88,7 +89,7 @@ export default function VerificarFotos({ token, tieneDatos, conNombre, onVerific
     <form onSubmit={enviar} className="space-y-3">
       {!tieneDatos && (
         <label className="block">
-          <span className="text-sm font-medium">Número de DNI o cédula</span>
+          <span className="text-sm font-medium">DNI de Perú (8 números) o cédula de Ecuador (10)</span>
           <input
             inputMode="numeric"
             value={numero}

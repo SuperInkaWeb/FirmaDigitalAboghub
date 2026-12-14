@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
 import VerificarFotos from "./VerificarFotos";
+import EnCelular from "./EnCelular";
 
 const DOMINIO = process.env.NEXT_PUBLIC_AUTH0_DOMAIN ?? "";
 const CLIENT_ID = process.env.NEXT_PUBLIC_AUTH0_CLIENT_ID ?? "";
@@ -365,8 +366,9 @@ function VerificarDni({ token, onVerificado, completar = false, tieneDatos = fal
     return (
       <section className="aparecer space-y-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
         <h2 className="font-semibold">Verificación de identidad</h2>
+        <EnCelular token={token} onVerificado={() => setInfo({ ...info, estado: "verificado" })} />
         <VerificarFotos
-          token={token}
+          cabeceras={cabecera}
           tieneDatos={tieneDatos}
           conNombre={info.con_nombre ?? []}
           onVerificado={() => setInfo({ ...info, estado: "verificado" })}
