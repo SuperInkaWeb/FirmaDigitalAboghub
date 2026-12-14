@@ -61,7 +61,7 @@ export default function Camara({
           autoPlay
           playsInline
           muted
-          className={`w-full rounded-lg ${frontal ? "-scale-x-100" : ""}`}
+          className={`max-h-[60vh] w-full rounded-lg object-contain ${frontal ? "-scale-x-100" : ""}`}
         />
       )}
       <div className={`grid gap-2 ${onCerrar ? "grid-cols-2" : ""}`}>

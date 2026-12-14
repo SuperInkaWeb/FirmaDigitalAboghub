@@ -5,7 +5,7 @@ import { API_URL, leerError } from "../api";
 import Camara from "../Camara";
 import Icono from "../Icono";
 
-// Verificación paso a paso: foto del documento, selfie y listo. Se abre desde la
+// Verificación paso a paso: documento por delante y por detrás, selfie y listo. Se abre desde la
 // cuenta o escaneando el QR con el celular (sin iniciar sesión, 15 minutos).
 type Info = { correo: string; tiene_datos: boolean; estado: string; qr: string };
 
@@ -14,6 +14,8 @@ const MENSAJES: Record<string, string> = {
   sin_cara_selfie: "No se ve bien tu cara. Acércate a la cámara y busca buena luz.",
   selfie_falsa: "La selfie parece tomada a una foto o a una pantalla. Tómala de nuevo, de frente y con buena luz.",
   rostro_distinto: "La cara de la selfie no coincide con la del documento. Prueba con mejor luz y sin lentes.",
+  reverso_es_frente: "En el segundo paso toma la parte de atrás del documento, no la de adelante.",
+  reverso_ilegible: "No se lee la parte de atrás del documento. Tómala de cerca y sin reflejos.",
   numero_no_leido: "No pudimos leer el número del documento. Escríbelo, o repite las fotos.",
   nombre_no_leido: "No pudimos leer tu nombre. Escríbelo como está en el documento, o repite las fotos.",
   numero_no_visible: "Ese número no se ve en la foto del documento. Repite las fotos, más cerca y sin reflejos.",
@@ -32,6 +34,7 @@ export default function Verificacion() {
   const [desdeQr, setDesdeQr] = useState(false);
   const [verQr, setVerQr] = useState(false);
   const [documento, setDocumento] = useState<Blob | null>(null);
+  const [reverso, setReverso] = useState<Blob | null>(null);
   const [selfie, setSelfie] = useState<Blob | null>(null);
   const [numero, setNumero] = useState("");
   const [nombre, setNombre] = useState("");
@@ -82,6 +85,7 @@ export default function Verificacion() {
     datos.append("numero", numero);
     datos.append("nombre", nombre);
     datos.append("documento", foto, "documento.jpg");
+    datos.append("reverso", reverso!, "reverso.jpg");
     datos.append("selfie", cara, "selfie.jpg");
     try {
       const res = await fetch(`${API_URL}/verificar-identidad`, {
@@ -107,6 +111,7 @@ export default function Verificacion() {
 
   function repetir() {
     setDocumento(null);
+    setReverso(null);
     setSelfie(null);
     setFalta(null);
     setNumero("");
@@ -114,7 +119,7 @@ export default function Verificacion() {
     setError("");
   }
 
-  const paso = !documento ? 1 : !selfie ? 2 : 3;
+  const paso = !documento ? 1 : !reverso ? 2 : !selfie ? 3 : 4;
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
@@ -143,15 +148,17 @@ export default function Verificacion() {
           <>
             <div>
               <h1 className="text-xl font-semibold">
-                {paso === 1 ? "Foto de tu documento" : paso === 2 ? "Ahora tu selfie" : "Revisión"}
+                {["Foto de tu documento", "Ahora por detrás", "Ahora tu selfie", "Revisión"][paso - 1]}
               </h1>
               <p className="text-sm text-slate-400">
-                {paso === 1 ? "Paso 1 de 2 · cédula o DNI, por delante" : paso === 2 ? "Paso 2 de 2 · mira a la cámara" : ""}
+                {["Paso 1 de 3 · cédula o DNI, por delante", "Paso 2 de 3 · dale la vuelta a tu documento",
+                  "Paso 3 de 3 · mira a la cámara", ""][paso - 1]}
               </p>
             </div>
 
             {paso === 1 && <Camara key="documento" frontal={false} onFoto={setDocumento} />}
-            {paso === 2 && (
+            {paso === 2 && <Camara key="reverso" frontal={false} onFoto={setReverso} />}
+            {paso === 3 && (
               <Camara
                 key="selfie"
                 frontal
@@ -162,7 +169,7 @@ export default function Verificacion() {
               />
             )}
 
-            {paso === 3 && (
+            {paso === 4 && (
               <>
                 {enviando && <p className="animate-pulse text-slate-300">Revisando tus fotos...</p>}
                 {error && <p className="text-sm text-red-300">{error}</p>}
@@ -205,14 +212,14 @@ export default function Verificacion() {
               </>
             )}
 
-            {paso === 1 && (
-              <label className="chip chip-turquesa w-full">
+            {paso <= 2 && (
+              <label key={paso} className="chip chip-turquesa w-full">
                 <Icono nombre="documento" />
                 Subir una foto que ya tengo
                 <input
                   type="file"
                   accept="image/png,image/jpeg"
-                  onChange={(e) => setDocumento(e.target.files?.[0] ?? null)}
+                  onChange={(e) => (paso === 1 ? setDocumento : setReverso)(e.target.files?.[0] ?? null)}
                   className="sr-only"
                 />
               </label>

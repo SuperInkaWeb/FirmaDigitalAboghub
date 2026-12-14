@@ -63,15 +63,17 @@ export default function ListaUsuarios({
     if (viendo?.correo === correo) return setViendo(null);
     try {
       const urls = await Promise.all(
-        ["documento", "selfie"].map(async (tipo) => {
+        ["documento", "reverso", "selfie"].map(async (tipo) => {
           const res = await fetch(`${API_URL}/usuarios/foto?tipo=${tipo}&correo=${encodeURIComponent(correo)}`, {
             headers: { Authorization: `Bearer ${token}` },
           });
+          // Las cuentas anteriores no tienen la parte de atrás
+          if (res.status === 404 && tipo === "reverso") return "";
           if (!res.ok) throw new Error(await leerError(res));
           return URL.createObjectURL(await res.blob());
         }),
       );
-      setViendo({ correo, urls });
+      setViendo({ correo, urls: urls.filter(Boolean) });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -142,10 +144,10 @@ export default function ListaUsuarios({
               </span>
             )}
             {viendo?.correo === u.correo && (
-              <div className="grid w-full grid-cols-2 gap-2">
+              <div className="grid w-full grid-cols-3 gap-2">
                 {viendo.urls.map((url, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={url} src={url} alt={i ? "Selfie" : "Documento"} className="w-full rounded-lg" />
+                  <img key={url} src={url} alt={`Foto ${i + 1}`} className="w-full rounded-lg" />
                 ))}
               </div>
             )}
