@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PageViewport } from "pdfjs-dist";
-import { BarraPaginas, Miniaturas } from "./Paginas";
+import { BarraPaginas } from "./Paginas";
 
 // Debe coincidir con el backend (ANCHOS_SELLO y PROPORCION_SELLO en main.py)
 export const ANCHOS_SELLO = { pequeno: 110, mediano: 154, grande: 209 } as const;
@@ -135,14 +135,11 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, tamano,
     <div className="space-y-2">
       <span className="text-sm font-medium">Arrastra la firma a donde quieras</span>
       {documento && documento.numPages > 1 && (
-        <>
-          <Miniaturas documento={documento} pagina={pagina} onIr={setPagina} />
-          {/* La barra se queda arriba al bajar por la página */}
-          <div className="sticky top-0 z-10 rounded-lg bg-slate-900/95 py-2">
-            <BarraPaginas documento={documento} pagina={pagina} onIr={setPagina} />
-            <p className="mt-1 text-center text-xs text-emerald-300">La firma irá en la página {pagina}</p>
-          </div>
-        </>
+        // La barra se queda arriba al bajar por la página
+        <div className="sticky top-0 z-10 rounded-lg bg-slate-900/95 py-2">
+          <BarraPaginas documento={documento} pagina={pagina} onIr={setPagina} />
+          <p className="mt-1 text-center text-xs text-emerald-300">La firma irá en la página {pagina}</p>
+        </div>
       )}
 
       <div
