@@ -17,11 +17,13 @@ type Props = {
   archivo: File;
   // Imagen real del sello (la genera el servidor), para que la vista previa sea idéntica
   imagenSello: string | null;
+  // Firma a mano que va encima del sello (null si no se usa)
+  imagenFirma: string | null;
   tamano: Tamano;
   onCambio: (ubicacion: Ubicacion) => void;
 };
 
-export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: Props) {
+export default function UbicarFirma({ archivo, imagenSello, imagenFirma, tamano, onCambio }: Props) {
   const [documento, setDocumento] = useState<PDFDocumentProxy | null>(null);
   const [pagina, setPagina] = useState(1);
   const [vista, setVista] = useState<{ viewport: PageViewport; escala: number } | null>(null);
@@ -34,7 +36,8 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
   const arrastre = useRef<{ dx: number; dy: number } | null>(null);
 
   const anchoSello = ANCHOS_SELLO[tamano];
-  const altoSello = anchoSello / PROPORCION_SELLO;
+  // Con firma a mano el recuadro mide el doble de alto (igual que en el servidor)
+  const altoSello = (anchoSello / PROPORCION_SELLO) * (imagenFirma ? 2 : 1);
 
   // 1) Abrir el PDF (en el navegador; no se sube nada hasta pulsar Firmar)
   useEffect(() => {
@@ -169,7 +172,7 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
         <canvas ref={refCanvas} className="block" />
         {vista && (
           <div
-            className="absolute flex cursor-move items-center rounded-sm outline-2 outline-dashed outline-blue-500"
+            className="absolute flex cursor-move flex-col items-center justify-end rounded-sm outline-2 outline-dashed outline-blue-500"
             style={{
               left: actual.left * escala,
               top: actual.top * escala,
@@ -191,9 +194,13 @@ export default function UbicarFirma({ archivo, imagenSello, tamano, onCambio }: 
               arrastre.current = null;
             }}
           >
+            {imagenFirma && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imagenFirma} alt="Tu firma a mano" draggable={false} className="h-1/2 w-full object-contain" />
+            )}
             {imagenSello ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={imagenSello} alt="Firma" draggable={false} className="h-full w-full" />
+              <img src={imagenSello} alt="Firma" draggable={false} className={`w-full ${imagenFirma ? "h-1/2" : "h-full"}`} />
             ) : (
               <span className="w-full text-center text-xs text-blue-300">Firma</span>
             )}

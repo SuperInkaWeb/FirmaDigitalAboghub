@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import FirmaMano from "./FirmaMano";
 import Link from "next/link";
 import Cuenta, { type SesionCuenta } from "./Cuenta";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
@@ -89,6 +90,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   const [estadoLugar, setEstadoLugar] = useState("");
   const [razon, setRazon] = useState("");
   const [tamano, setTamano] = useState<Tamano>("pequeno");
+  const [firmaMano, setFirmaMano] = useState<Blob | null>(null);
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
   const [error, setError] = useState("");
   const [firmando, setFirmando] = useState(false);
@@ -101,6 +103,8 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   } | null>(null);
 
   const refCert = useRef<HTMLInputElement>(null);
+  const urlFirmaMano = useMemo(() => (firmaMano ? URL.createObjectURL(firmaMano) : null), [firmaMano]);
+  useEffect(() => () => { if (urlFirmaMano) URL.revokeObjectURL(urlFirmaMano); }, [urlFirmaMano]);
   const [imagenSello, setImagenSello] = useState<string | null>(null);
 
   async function usarMiUbicacion() {
@@ -198,6 +202,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
     datos.append("lugar", lugar);
     datos.append("razon", razon);
     datos.append("tamano", tamano);
+    if (firmaMano) datos.append("firma_imagen", firmaMano, "firma");
     if (ubicacion) {
       datos.append("pagina", String(ubicacion.pagina));
       datos.append("x", ubicacion.x.toFixed(2));
@@ -348,10 +353,13 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         </select>
       </label>
 
+      <FirmaMano onCambio={setFirmaMano} />
+
       {pdf && (
         <UbicarFirma
           archivo={pdf}
           imagenSello={imagenSello}
+          imagenFirma={urlFirmaMano}
           tamano={tamano}
           onCambio={setUbicacion}
         />

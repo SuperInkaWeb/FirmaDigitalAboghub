@@ -1,0 +1,122 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+// Firma a mano opcional: se dibuja con el mouse o el dedo, o se sube una foto.
+// No se guarda: solo viaja al servidor junto con el PDF que se va a firmar.
+type Modo = "ninguna" | "dibujar" | "foto";
+
+const OPCIONES: [Modo, string][] = [
+  ["ninguna", "Solo el sello"],
+  ["dibujar", "✍️ Dibujar"],
+  ["foto", "📷 Subir foto"],
+];
+
+const ANCHO = 600;
+const ALTO = 200;
+
+export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null) => void }) {
+  const [modo, setModo] = useState<Modo>("ninguna");
+  const lienzo = useRef<HTMLCanvasElement>(null);
+  const ultimo = useRef<{ x: number; y: number } | null>(null);
+
+  function punto(e: React.PointerEvent<HTMLCanvasElement>) {
+    const caja = e.currentTarget.getBoundingClientRect();
+    return {
+      x: ((e.clientX - caja.left) * ANCHO) / caja.width,
+      y: ((e.clientY - caja.top) * ALTO) / caja.height,
+    };
+  }
+
+  function trazar(desde: { x: number; y: number }, hasta: { x: number; y: number }) {
+    const c = lienzo.current!.getContext("2d")!;
+    c.strokeStyle = "#000";
+    c.lineWidth = 5;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    c.beginPath();
+    c.moveTo(desde.x, desde.y);
+    c.lineTo(hasta.x, hasta.y);
+    c.stroke();
+  }
+
+  function terminar() {
+    if (!ultimo.current) return;
+    ultimo.current = null;
+    lienzo.current!.toBlob((b) => onCambio(b), "image/png");
+  }
+
+  function borrar() {
+    lienzo.current?.getContext("2d")!.clearRect(0, 0, ANCHO, ALTO);
+    onCambio(null);
+  }
+
+  return (
+    <div className="space-y-2">
+      <span className="text-sm font-medium">Tu firma a mano (opcional)</span>
+      <div className="grid grid-cols-3 gap-2">
+        {OPCIONES.map(([valor, texto]) => (
+          <button
+            key={valor}
+            type="button"
+            aria-pressed={modo === valor}
+            onClick={() => {
+              setModo(valor);
+              onCambio(null);
+            }}
+            className={`rounded-lg border px-2 py-2 text-sm ${
+              modo === valor
+                ? "border-blue-400 bg-blue-500/20 text-blue-200"
+                : "border-white/15 text-slate-300 hover:bg-white/10"
+            }`}
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
+
+      {modo === "dibujar" && (
+        <>
+          <canvas
+            ref={lienzo}
+            width={ANCHO}
+            height={ALTO}
+            aria-label="Dibuja aquí tu firma"
+            className="w-full cursor-crosshair touch-none rounded-lg bg-white"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              const p = punto(e);
+              ultimo.current = p;
+              trazar(p, p);
+            }}
+            onPointerMove={(e) => {
+              if (!ultimo.current) return;
+              const p = punto(e);
+              trazar(ultimo.current, p);
+              ultimo.current = p;
+            }}
+            onPointerUp={terminar}
+            onPointerCancel={terminar}
+          />
+          <button type="button" onClick={borrar} className="text-xs text-blue-300 underline">
+            Borrar y volver a dibujar
+          </button>
+        </>
+      )}
+
+      {modo === "foto" && (
+        <>
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            onChange={(e) => onCambio(e.target.files?.[0] ?? null)}
+            className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:font-medium file:text-slate-200"
+          />
+          <p className="text-xs text-slate-400">
+            Firma con tinta oscura en una hoja blanca y tómale una foto de cerca.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
