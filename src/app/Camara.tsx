@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Icono from "./Icono";
 
 // Cámara de la computadora o del celular: muestra la imagen y toma una foto
 export default function Camara({
@@ -70,7 +71,7 @@ export default function Camara({
           disabled={!!error}
           className="rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
         >
-          📸 Tomar foto
+          <Icono nombre="camara" />Tomar foto
         </button>
         <button
           type="button"

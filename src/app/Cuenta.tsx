@@ -6,6 +6,7 @@ import { createAuth0Client, type Auth0Client } from "@auth0/auth0-spa-js";
 import { API_URL, leerError, pedirConReintentos } from "./api";
 import VerificarFotos from "./VerificarFotos";
 import EnCelular from "./EnCelular";
+import Icono from "./Icono";
 
 const DOMINIO = process.env.NEXT_PUBLIC_AUTH0_DOMAIN ?? "";
 const CLIENT_ID = process.env.NEXT_PUBLIC_AUTH0_CLIENT_ID ?? "";
@@ -121,7 +122,7 @@ export default function Cuenta({
           onClick={() => auth0?.loginWithRedirect({ authorizationParams: { ui_locales: "es" } })}
           className={`${estiloBoton} py-3 text-lg shadow-sm`}
         >
-          🔐 Iniciar sesión
+          <Icono nombre="candado" />Iniciar sesión
         </button>
         <button
           type="button"
@@ -130,7 +131,7 @@ export default function Cuenta({
           onClick={() => setCreando(!creando)}
           className="w-full rounded-lg border border-blue-400/60 px-4 py-2.5 font-medium text-blue-300 hover:bg-blue-500/10 disabled:opacity-50"
         >
-          ✍️ Crear cuenta
+          <Icono nombre="pluma" />Crear cuenta
         </button>
         {creando && (
           <div className="rounded-xl bg-blue-500/10 p-3">
@@ -148,7 +149,7 @@ export default function Cuenta({
                 }}
                 className="rounded-lg border border-blue-400/60 bg-white/5 px-3 py-2.5 font-medium text-blue-300 hover:bg-blue-500/20 disabled:opacity-50"
               >
-                {rol === "usuario" ? "👤 " : "🛡️ "}
+                <Icono nombre={rol === "usuario" ? "persona" : "escudo"} />
                 {NOMBRE_ROL[rol]}
               </button>
             ))}
@@ -160,7 +161,7 @@ export default function Cuenta({
           ¿Solo quieres comprobar si un documento es auténtico?
         </p>
         <Link href="/verificar" className={`${estiloSecundario} block px-4 py-2.5 text-center`}>
-          🔍 Verificar un documento
+          <Icono nombre="buscar" />Verificar un documento
         </Link>
       </div>
     );
@@ -192,7 +193,7 @@ export default function Cuenta({
             href="/usuarios"
             className="rounded-lg bg-linear-to-r from-violet-700 to-purple-700 px-4 py-2 text-sm font-medium text-white hover:brightness-110"
           >
-            👥 Ver usuarios →
+            <Icono nombre="personas" />Ver usuarios →
           </Link>
         </section>
       )}
@@ -217,14 +218,14 @@ export default function Cuenta({
           href="/verificar"
           className="rounded-lg border border-blue-400/40 bg-blue-500/10 px-4 py-2.5 text-center text-sm font-medium text-blue-200 hover:bg-blue-500/20"
         >
-          🔍 Verificar un documento
+          <Icono nombre="buscar" />Verificar un documento
         </Link>
         <button
           type="button"
           onClick={salir}
           className="rounded-lg border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-200 hover:bg-red-500/20"
         >
-          🚪 Salir
+          <Icono nombre="salir" />Salir
         </button>
       </div>
     </div>
@@ -400,7 +401,8 @@ function VerificarDni({ token, onVerificado, completar = false, tieneDatos = fal
       {error && <p className="text-sm text-red-300">{error}</p>}
       {estado === "sin_iniciar" || estado === "no_encontrado" || (selfie && ["rechazado", "no_coincide", "sin_datos"].includes(estado)) ? (
         <button type="button" disabled={cargando} onClick={selfie ? empezar : comprobar} className={estiloBoton}>
-          {selfie ? (estado === "sin_iniciar" ? "🪪 Verificar mi identidad" : "🔁 Intentar de nuevo") : cargando ? "Comprobando..." : "🪪 Comprobar mi documento"}
+          <Icono nombre={selfie && estado !== "sin_iniciar" ? "repetir" : "identidad"} />
+          {selfie ? (estado === "sin_iniciar" ? "Verificar mi identidad" : "Intentar de nuevo") : cargando ? "Comprobando..." : "Comprobar mi documento"}
         </button>
       ) : null}
       {selfie && enCurso && (
@@ -443,7 +445,7 @@ function HacerseAdmin({ token, onListo }: { token: string; onListo: (d: Datos) =
   if (!abierto) {
     return (
       <button type="button" onClick={() => setAbierto(true)} className="text-xs text-blue-300 underline">
-        🛡️ Soy administrador: tengo un código
+        <Icono nombre="escudo" />Soy administrador: tengo un código
       </button>
     );
   }

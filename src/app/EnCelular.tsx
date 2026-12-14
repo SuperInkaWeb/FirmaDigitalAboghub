@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { API_URL, leerError } from "./api";
+import Icono from "./Icono";
 
 // En la computadora: un QR para tomar las fotos con el celular. Mientras está
 // en pantalla se pregunta si ya terminó.
@@ -56,7 +57,7 @@ export default function EnCelular({ token, onVerificado }: { token: string; onVe
           onClick={pedirQr}
           className="w-full rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2.5 font-medium text-white hover:brightness-110"
         >
-          📱 Tomar las fotos con mi celular
+          <Icono nombre="celular" />Tomar las fotos con mi celular
         </button>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}

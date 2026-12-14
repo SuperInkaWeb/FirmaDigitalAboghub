@@ -1,15 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Icono from "./Icono";
 
 // Firma a mano opcional: se dibuja con el mouse o el dedo, o se sube una foto.
 // No se guarda: solo viaja al servidor junto con el PDF que se va a firmar.
 type Modo = "ninguna" | "dibujar" | "foto";
 
-const OPCIONES: [Modo, string][] = [
-  ["ninguna", "Solo el sello"],
-  ["dibujar", "✍️ Dibujar"],
-  ["foto", "📷 Subir foto"],
+const OPCIONES: [Modo, string, "documento" | "pluma" | "camara"][] = [
+  ["ninguna", "Solo el sello", "documento"],
+  ["dibujar", "Dibujar", "pluma"],
+  ["foto", "Subir foto", "camara"],
 ];
 
 const ANCHO = 600;
@@ -55,7 +56,7 @@ export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null)
     <div className="space-y-2">
       <span className="text-sm font-medium">Tu firma a mano (opcional)</span>
       <div className="grid grid-cols-3 gap-2">
-        {OPCIONES.map(([valor, texto]) => (
+        {OPCIONES.map(([valor, texto, icono]) => (
           <button
             key={valor}
             type="button"
@@ -70,6 +71,7 @@ export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null)
                 : "border-white/15 text-slate-300 hover:bg-white/10"
             }`}
           >
+            <Icono nombre={icono} />
             {texto}
           </button>
         ))}

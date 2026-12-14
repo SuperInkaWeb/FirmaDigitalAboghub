@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { API_URL, leerError, pedirConReintentos } from "../api";
 import { iniciarAuth0, type Datos } from "../Cuenta";
 import ListaUsuarios from "./ListaUsuarios";
+import Icono from "../Icono";
 
 export default function PaginaUsuarios() {
   const [sesion, setSesion] = useState<{ token: string; rol: Datos["rol"] } | null>(null);
@@ -32,7 +33,7 @@ export default function PaginaUsuarios() {
       <div className="w-full max-w-3xl space-y-6 rounded-2xl bg-slate-900/70 backdrop-blur-xl p-8 shadow-2xl shadow-black/40 ring-1 ring-white/10">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">👥 Usuarios registrados</h1>
+            <h1 className="text-2xl font-semibold"><Icono nombre="personas" />Usuarios registrados</h1>
             <p className="text-sm text-slate-400">
               {sesion?.rol === "admin"
                 ? "Elige quién es administrador."

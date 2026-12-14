@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { API_URL, leerError } from "./api";
 import Camara from "./Camara";
+import Icono from "./Icono";
 
 // Verificación propia: foto del documento (cámara o archivo) + selfie con la cámara
 const MENSAJES: Record<string, string> = {
@@ -124,7 +125,8 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
               <img src={vistaDocumento} alt="Tu documento" className="w-full rounded-lg" />
             )}
             <button type="button" onClick={() => setCamara("documento")} className={botonCamara}>
-              {documento ? "Repetir con la cámara" : "📷 Tomar foto del documento"}
+              <Icono nombre="camara" />
+              {documento ? "Repetir con la cámara" : "Tomar foto del documento"}
             </button>
             <label className="block text-xs text-slate-400">
               O sube una foto que ya tengas:
@@ -157,7 +159,8 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
               <img src={vistaSelfie} alt="Tu selfie" className="w-full -scale-x-100 rounded-lg" />
             )}
             <button type="button" onClick={() => setCamara("selfie")} className={botonCamara}>
-              {selfie ? "Repetir selfie" : "📷 Tomar selfie"}
+              <Icono nombre="camara" />
+              {selfie ? "Repetir selfie" : "Tomar selfie"}
             </button>
           </>
         )}
@@ -166,7 +169,8 @@ export default function VerificarFotos({ cabeceras, tieneDatos, conNombre, onVer
       <p className="text-xs text-slate-400">Tus fotos se almacenarán internamente.</p>
       {error && <p className="text-sm text-red-300">{error}</p>}
       <button type="submit" disabled={enviando} className={boton}>
-        {enviando ? "Revisando tus fotos..." : "🪪 Verificar mi identidad"}
+        <Icono nombre="identidad" />
+        {enviando ? "Revisando tus fotos..." : "Verificar mi identidad"}
       </button>
     </form>
   );

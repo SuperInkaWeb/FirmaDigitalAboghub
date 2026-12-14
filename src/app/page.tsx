@@ -6,6 +6,7 @@ import Link from "next/link";
 import Cuenta, { type SesionCuenta } from "./Cuenta";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
 import { API_URL, leerError } from "./api";
+import Icono from "./Icono";
 
 const MAX_PDF_MB = 10;
 const MAX_CERT_KB = 100;
@@ -323,7 +324,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
             onClick={usarMiUbicacion}
             className="mt-1 text-xs text-blue-300 underline"
           >
-            📍 Detectar mi ubicación
+            <Icono nombre="ubicacion" />Detectar mi ubicación
           </button>
           {estadoLugar && <span className="block text-xs text-slate-400">{estadoLugar}</span>}
         </label>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_URL, leerError, pedirConReintentos } from "../api";
+import Icono from "../Icono";
 
 const MAX_PDF_MB = 10;
 
@@ -221,7 +222,7 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
               arrastrando ? "border-blue-400 bg-blue-500/10" : "border-white/15"
             }`}
           >
-            <span className="text-3xl" aria-hidden="true">📄</span>
+            <Icono nombre="documento" className="h-9 w-9 text-blue-300" />
             <span className="text-sm text-slate-300">Arrastra tu PDF aquí o</span>
             <span className="rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2 font-medium text-white">
               Seleccionar archivo
