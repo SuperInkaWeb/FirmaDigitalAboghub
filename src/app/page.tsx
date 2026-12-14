@@ -80,6 +80,13 @@ export default function Inicio() {
   );
 }
 
+function problemaPdf(pdf: File | null): string {
+  if (!pdf) return "";
+  if (!pdf.name.toLowerCase().endsWith(".pdf")) return "El documento debe ser un archivo .pdf";
+  if (pdf.size > MAX_PDF_MB * 1024 * 1024) return `El PDF supera ${MAX_PDF_MB} MB.`;
+  return "";
+}
+
 function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: () => void }) {
   // Firma simple (nombre fijo de la cuenta) o con certificado digital (.p12 / .pfx)
   const [usaCertificado, setUsaCertificado] = useState(false);
@@ -170,8 +177,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
 
   function validar(): string | null {
     if (!pdf) return "Elige el PDF que quieres firmar.";
-    if (!pdf.name.toLowerCase().endsWith(".pdf")) return "El documento debe ser un archivo .pdf";
-    if (pdf.size > MAX_PDF_MB * 1024 * 1024) return `El PDF supera ${MAX_PDF_MB} MB.`;
+    if (problemaPdf(pdf)) return problemaPdf(pdf);
     if (usaCertificado) {
       if (!certificado) return "Elige tu certificado (.p12 o .pfx).";
       if (!/\.(p12|pfx)$/i.test(certificado.name)) return "El certificado debe ser un archivo .p12 o .pfx";
@@ -274,7 +280,15 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
 
       <div className="space-y-1">
         <span className="text-sm font-medium">Documento PDF</span>
-        <ZonaPdf texto={pdf ? pdf.name : `Máximo ${MAX_PDF_MB} MB`} onArchivo={setPdf} />
+        <ZonaPdf
+          archivo={problemaPdf(pdf) ? undefined : pdf?.name}
+          ayuda={problemaPdf(pdf) || `Máximo ${MAX_PDF_MB} MB`}
+          onArchivo={setPdf}
+          onQuitar={() => {
+            setPdf(null);
+            setUbicacion(null);
+          }}
+        />
       </div>
 
       {usaCertificado && (

@@ -207,8 +207,14 @@ export default function Verificador({ codigo }: { codigo: string | null }) {
             {codigo ? "2. ¿El PDF que tienes es el original?" : "Sube el PDF que quieres comprobar"}
           </h2>
           <ZonaPdf
-            texto={nombreArchivo || `Máximo ${MAX_PDF_MB} MB. El archivo solo se revisa, no se guarda.`}
+            archivo={errorPdf ? undefined : nombreArchivo}
+            ayuda={`Máximo ${MAX_PDF_MB} MB. El archivo solo se revisa, no se guarda.`}
             onArchivo={revisarPdf}
+            onQuitar={revisando ? undefined : () => {
+              setNombreArchivo("");
+              setFirmas(null);
+              setErrorPdf("");
+            }}
           />
           {revisando && <Espera lento={lentoPdf} texto="Revisando el documento..." />}
           {errorPdf && <Caja color="rojo">{errorPdf}</Caja>}
