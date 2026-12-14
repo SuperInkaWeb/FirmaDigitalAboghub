@@ -20,7 +20,9 @@ export default function ListaUsuarios({
   token: string;
   puedeCambiar: boolean;
 }) {
-  const [lista, setLista] = useState<(Datos & { fijo?: boolean })[] | null>(null);
+  const [lista, setLista] = useState<(Datos & { fijo?: boolean; fotos?: boolean })[] | null>(null);
+  // Fotos de la cuenta que se está revisando
+  const [viendo, setViendo] = useState<{ correo: string; urls: string[] } | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [error, setError] = useState("");
 
@@ -49,6 +51,27 @@ export default function ListaUsuarios({
       });
       if (!res.ok) throw new Error(await leerError(res));
       await cargar();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  useEffect(() => () => viendo?.urls.forEach((u) => URL.revokeObjectURL(u)), [viendo]);
+
+  async function verFotos(correo: string) {
+    setError("");
+    if (viendo?.correo === correo) return setViendo(null);
+    try {
+      const urls = await Promise.all(
+        ["documento", "selfie"].map(async (tipo) => {
+          const res = await fetch(`${API_URL}/usuarios/foto?tipo=${tipo}&correo=${encodeURIComponent(correo)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) throw new Error(await leerError(res));
+          return URL.createObjectURL(await res.blob());
+        }),
+      );
+      setViendo({ correo, urls });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -97,6 +120,11 @@ export default function ListaUsuarios({
               <span className="block text-slate-400">
                 DNI {u.dni} · {u.correo}
               </span>
+              {u.fotos && (
+                <button type="button" onClick={() => verFotos(u.correo)} className="text-xs text-blue-300 underline">
+                  {viendo?.correo === u.correo ? "Ocultar fotos" : "Ver documento y selfie"}
+                </button>
+              )}
             </span>
             {puedeCambiar && !u.fijo ? (
               <select
@@ -112,6 +140,14 @@ export default function ListaUsuarios({
               <span className={`rounded-full px-3 py-1 text-xs font-medium ${ETIQUETA[u.rol]}`}>
                 {NOMBRE_ROL[u.rol]}
               </span>
+            )}
+            {viendo?.correo === u.correo && (
+              <div className="grid w-full grid-cols-2 gap-2">
+                {viendo.urls.map((url, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={url} src={url} alt={i ? "Selfie" : "Documento"} className="w-full rounded-lg" />
+                ))}
+              </div>
             )}
           </li>
         ))}
