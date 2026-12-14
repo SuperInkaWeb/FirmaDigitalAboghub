@@ -89,7 +89,6 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   // El lugar viene ya escrito con el lugar habitual del firmante (se puede cambiar)
   const [lugar, setLugar] = useState("");
   const [estadoLugar, setEstadoLugar] = useState("");
-  const [razon, setRazon] = useState("");
   const [tamano, setTamano] = useState<Tamano>("pequeno");
   const [firmaMano, setFirmaMano] = useState<Blob | null>(null);
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
@@ -201,7 +200,6 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
       datos.append("contrasena", contrasena);
     }
     datos.append("lugar", lugar);
-    datos.append("razon", razon);
     datos.append("tamano", tamano);
     if (firmaMano) datos.append("firma_imagen", firmaMano, "firma");
     if (ubicacion) {
@@ -308,38 +306,25 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         </>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="text-sm font-medium">Lugar</span>
-          <input
-            type="text"
-            value={lugar}
-            onChange={(e) => setLugar(e.target.value)}
-            placeholder="Ej.: Quito, Ecuador"
-            maxLength={60}
-            className={estiloCampo}
-          />
-          <button
-            type="button"
-            onClick={usarMiUbicacion}
-            className="chip chip-turquesa mt-2 w-full"
-          >
-            <Icono nombre="ubicacion" />Detectar mi ubicación
-          </button>
-          {estadoLugar && <span className="block text-xs text-slate-400">{estadoLugar}</span>}
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Motivo (opcional)</span>
-          <input
-            type="text"
-            value={razon}
-            onChange={(e) => setRazon(e.target.value)}
-            placeholder="Ej.: Evaluación"
-            maxLength={80}
-            className={estiloCampo}
-          />
-        </label>
-      </div>
+      <label className="block">
+        <span className="text-sm font-medium">Lugar</span>
+        <input
+          type="text"
+          value={lugar}
+          onChange={(e) => setLugar(e.target.value)}
+          placeholder="Ej.: Quito, Ecuador"
+          maxLength={60}
+          className={estiloCampo}
+        />
+        <button
+          type="button"
+          onClick={usarMiUbicacion}
+          className="chip chip-turquesa mt-2 w-full"
+        >
+          <Icono nombre="ubicacion" />Detectar mi ubicación
+        </button>
+        {estadoLugar && <span className="block text-xs text-slate-400">{estadoLugar}</span>}
+      </label>
 
       <label className="block">
         <span className="text-sm font-medium">Tamaño de la firma</span>
