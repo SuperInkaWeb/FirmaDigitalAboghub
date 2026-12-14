@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Icono from "./Icono";
+import { crearTrazo, type Punto } from "./trazo";
 
 // Firma a mano opcional: se dibuja con el mouse o el dedo, o se sube una foto.
 // No se guarda: solo viaja al servidor junto con el PDF que se va a firmar.
@@ -13,37 +14,29 @@ const OPCIONES: [Modo, string, "documento" | "pluma" | "camara"][] = [
   ["foto", "Subir foto", "camara"],
 ];
 
-const ANCHO = 600;
-const ALTO = 200;
+// El doble de lo que se ve en pantalla, para que no salga pixelada en el PDF
+const ANCHO = 1200;
+const ALTO = 400;
 
 export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null) => void }) {
   const [modo, setModo] = useState<Modo>("ninguna");
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const ultimo = useRef<{ x: number; y: number } | null>(null);
+  const trazo = useRef<ReturnType<typeof crearTrazo> | null>(null);
 
-  function punto(e: React.PointerEvent<HTMLCanvasElement>) {
-    const caja = e.currentTarget.getBoundingClientRect();
+  function punto(e: PointerEvent): Punto {
+    const caja = lienzo.current!.getBoundingClientRect();
     return {
       x: ((e.clientX - caja.left) * ANCHO) / caja.width,
       y: ((e.clientY - caja.top) * ALTO) / caja.height,
+      t: e.timeStamp,
+      presion: e.pointerType === "pen" ? e.pressure : undefined,
     };
   }
 
-  function trazar(desde: { x: number; y: number }, hasta: { x: number; y: number }) {
-    const c = lienzo.current!.getContext("2d")!;
-    c.strokeStyle = "#000";
-    c.lineWidth = 5;
-    c.lineCap = "round";
-    c.lineJoin = "round";
-    c.beginPath();
-    c.moveTo(desde.x, desde.y);
-    c.lineTo(hasta.x, hasta.y);
-    c.stroke();
-  }
-
   function terminar() {
-    if (!ultimo.current) return;
-    ultimo.current = null;
+    if (!trazo.current) return;
+    trazo.current.terminar();
+    trazo.current = null;
     lienzo.current!.toBlob((b) => onCambio(b), "image/png");
   }
 
@@ -87,15 +80,13 @@ export default function FirmaMano({ onCambio }: { onCambio: (firma: Blob | null)
             className="w-full cursor-crosshair touch-none rounded-lg bg-white"
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
-              const p = punto(e);
-              ultimo.current = p;
-              trazar(p, p);
+              trazo.current = crearTrazo(e.currentTarget.getContext("2d")!, punto(e.nativeEvent));
             }}
             onPointerMove={(e) => {
-              if (!ultimo.current) return;
-              const p = punto(e);
-              trazar(ultimo.current, p);
-              ultimo.current = p;
+              if (!trazo.current) return;
+              // Todos los puntos intermedios que captó el equipo, para curvas más finas
+              const puntos = e.nativeEvent.getCoalescedEvents?.() ?? [];
+              for (const p of puntos.length ? puntos : [e.nativeEvent]) trazo.current.mover(punto(p));
             }}
             onPointerUp={terminar}
             onPointerCancel={terminar}
