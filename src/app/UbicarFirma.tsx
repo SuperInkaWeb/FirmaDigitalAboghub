@@ -20,13 +20,15 @@ type Props = {
   imagenSello: string | null;
   // Firma a mano (null mientras no se haya dibujado o subido)
   imagenFirma: string | null;
-  // true: va solo la firma a mano, sin el sello
+  // true: se usa una firma a mano
   aMano: boolean;
+  // con firma a mano: si además va el sello debajo
+  conSello: boolean;
   tamano: Tamano;
   onCambio: (ubicacion: Ubicacion) => void;
 };
 
-export default function UbicarFirma({ archivo, imagenSello, imagenFirma, aMano, tamano, onCambio }: Props) {
+export default function UbicarFirma({ archivo, imagenSello, imagenFirma, aMano, conSello, tamano, onCambio }: Props) {
   const [documento, setDocumento] = useState<PDFDocumentProxy | null>(null);
   const [pagina, setPagina] = useState(1);
   const [vista, setVista] = useState<{ viewport: PageViewport; escala: number } | null>(null);
@@ -39,7 +41,8 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, aMano, 
   const arrastre = useRef<{ dx: number; dy: number } | null>(null);
 
   const anchoSello = ANCHOS_SELLO[tamano];
-  const altoSello = anchoSello / PROPORCION_SELLO;
+  // Firma a mano + sello: el recuadro mide el doble de alto (igual que en el servidor)
+  const altoSello = (anchoSello / PROPORCION_SELLO) * (aMano && conSello ? 2 : 1);
 
   // 1) Abrir el PDF (en el navegador; no se sube nada hasta pulsar Firmar)
   useEffect(() => {
@@ -103,8 +106,12 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, aMano, 
   // Posición inicial: abajo a la derecha
   const anchoPag = vista?.viewport.width ?? 0;
   const altoPag = vista?.viewport.height ?? 0;
-  const actual =
-    pos ?? { left: anchoPag - MARGEN - anchoSello, top: altoPag - MARGEN - altoSello };
+  const elegida = pos ?? { left: anchoPag - MARGEN - anchoSello, top: altoPag - MARGEN - altoSello };
+  // Siempre dentro de la página, aunque el recuadro crezca después de moverlo
+  const actual = {
+    left: Math.max(0, Math.min(elegida.left, anchoPag - anchoSello)),
+    top: Math.max(0, Math.min(elegida.top, altoPag - altoSello)),
+  };
 
   // 3) Avisar al formulario dónde quedó el sello (en coordenadas del PDF)
   useEffect(() => {
@@ -178,24 +185,28 @@ export default function UbicarFirma({ archivo, imagenSello, imagenFirma, aMano, 
               arrastre.current = null;
             }}
           >
-            {aMano ? (
-              imagenFirma ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imagenFirma} alt="Tu firma a mano" draggable={false} className="h-full w-full object-contain" />
-              ) : (
-                <span className="m-auto text-center text-xs text-blue-500">Tu firma</span>
-              )
-            ) : imagenSello ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={imagenSello} alt="Sello" draggable={false} className="h-full w-full" />
-            ) : (
-              <span className="w-full text-center text-xs text-blue-300">Firma</span>
+            {aMano && (
+              <div className={`flex w-full ${conSello ? "h-1/2" : "h-full"}`}>
+                {imagenFirma ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imagenFirma} alt="Tu firma a mano" draggable={false} className="h-full w-full object-contain" />
+                ) : (
+                  <span className="m-auto text-center text-xs text-blue-500">Tu firma</span>
+                )}
+              </div>
             )}
+            {(!aMano || conSello) &&
+              (imagenSello ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imagenSello} alt="Sello" draggable={false} className={`w-full ${aMano ? "h-1/2" : "h-full"}`} />
+              ) : (
+                <span className="w-full text-center text-xs text-blue-300">Sello</span>
+              ))}
           </div>
         )}
       </div>
       <p className="text-xs text-slate-400">
-        {aMano ? "Vista previa: así quedará tu firma." : "Vista previa: al firmar, el QR lleva los datos reales y la hora exacta."}
+        {aMano && !conSello ? "Vista previa: así quedará tu firma." : "Vista previa: al firmar, el QR lleva los datos reales y la hora exacta."}
       </p>
     </div>
   );

@@ -100,6 +100,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   const [tamano, setTamano] = useState<Tamano>("pequeno");
   const [firmaMano, setFirmaMano] = useState<Blob | null>(null);
   const [aMano, setAMano] = useState(false);
+  const [conSello, setConSello] = useState(true);
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
   const [error, setError] = useState("");
   const [firmando, setFirmando] = useState(false);
@@ -237,6 +238,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
     datos.append("lugar", lugar);
     datos.append("tamano", tamano);
     if (firmaMano) datos.append("firma_imagen", firmaMano, "firma");
+    datos.append("con_sello", String(conSello));
     if (ubicacion) {
       datos.append("pagina", String(ubicacion.pagina));
       datos.append("x", ubicacion.x.toFixed(2));
@@ -263,7 +265,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         firmante: decodeURIComponent(res.headers.get("X-Firmante") ?? ""),
         simple: res.headers.get("X-Tipo-Firma") === "simple",
         codigo: res.headers.get("X-Codigo-Verificacion"),
-        conSello: !aMano,
+        conSello: !aMano || conSello,
       });
 
       // Por seguridad: olvidar la contraseña y el certificado después de firmar
@@ -384,6 +386,8 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
           setError(""); // quita el aviso de "falta la firma"
         }}
         onModo={setAMano}
+        conSello={conSello}
+        onConSello={setConSello}
       />
       {vista?.error && <p className="text-sm text-red-300">{vista.error}</p>}
 
@@ -393,6 +397,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
           imagenSello={imagenSello}
           imagenFirma={urlFirmaMano}
           aMano={aMano}
+          conSello={conSello}
           tamano={tamano}
           onCambio={setUbicacion}
         />

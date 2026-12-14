@@ -18,9 +18,11 @@ const OPCIONES: [Modo, string, "documento" | "pluma" | "camara"][] = [
 const ANCHO = 1200;
 const ALTO = 400;
 
-export default function FirmaMano({ onCambio, onModo }: {
+export default function FirmaMano({ onCambio, onModo, conSello, onConSello }: {
   onCambio: (firma: Blob | null) => void;
-  onModo: (aMano: boolean) => void; // true: va la firma a mano en vez del sello
+  onModo: (aMano: boolean) => void; // true: se usa una firma a mano
+  conSello: boolean; // junto a la firma a mano va también el sello con QR
+  onConSello: (conSello: boolean) => void;
 }) {
   const [modo, setModo] = useState<Modo>("ninguna");
   const lienzo = useRef<HTMLCanvasElement>(null);
@@ -73,6 +75,18 @@ export default function FirmaMano({ onCambio, onModo }: {
           </button>
         ))}
       </div>
+
+      {modo !== "ninguna" && (
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={conSello}
+            onChange={(e) => onConSello(e.target.checked)}
+            className="h-4 w-4 accent-blue-500"
+          />
+          Incluir el sello con QR
+        </label>
+      )}
 
       {modo === "dibujar" && (
         <>
