@@ -364,7 +364,9 @@ function VerificarDni({ token, onVerificado, completar = false }: {
   // Verificación propia: un solo botón que lleva a la página de las fotos
   async function irAFotos() {
     const datos = await pedir("/verificar-identidad/enlace");
-    if (datos) window.location.assign(`/verificacion#${datos.codigo}`);
+    if (!datos) return;
+    if (!datos.codigo) return setError("El servidor se está actualizando. Espera unos minutos y vuelve a intentarlo.");
+    window.location.assign(`/verificacion#${datos.codigo}`);
   }
 
   if (modo === "propia" && !listo) {
