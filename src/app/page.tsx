@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 import FirmaMano from "./FirmaMano";
 import Link from "next/link";
 import Cuenta, { type SesionCuenta } from "./Cuenta";
@@ -113,8 +113,33 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   } | null>(null);
 
   const refCert = useRef<HTMLInputElement>(null);
-  const urlFirmaMano = useMemo(() => (firmaMano ? URL.createObjectURL(firmaMano) : null), [firmaMano]);
-  useEffect(() => () => { if (urlFirmaMano) URL.revokeObjectURL(urlFirmaMano); }, [urlFirmaMano]);
+  // La firma a mano tal como la dejará el servidor (recortada y sin fondo)
+  const [vistaFirma, setVistaFirma] = useState<{ de: Blob; url: string | null; error: string } | null>(null);
+  useEffect(() => {
+    if (!firmaMano) return;
+    let url: string | null = null;
+    let vigente = true;
+    (async () => {
+      try {
+        const datos = new FormData();
+        datos.append("firma_imagen", firmaMano, "firma");
+        const res = await fetch(`${API_URL}/vista-firma`, { method: "POST", headers: sesion.cabeceras, body: datos });
+        const error = res.ok ? "" : await leerError(res);
+        const imagen = res.ok ? await res.blob() : null;
+        if (!vigente) return;
+        url = imagen && URL.createObjectURL(imagen);
+        setVistaFirma({ de: firmaMano, url, error });
+      } catch {
+        /* sin conexión: se avisa al pulsar Firmar */
+      }
+    })();
+    return () => {
+      vigente = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [firmaMano, sesion.cabeceras]);
+  const vista = vistaFirma && vistaFirma.de === firmaMano ? vistaFirma : null;
+  const urlFirmaMano = vista?.url ?? null;
   const [imagenSello, setImagenSello] = useState<string | null>(null);
 
   async function usarMiUbicacion() {
@@ -353,7 +378,14 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         </select>
       </label>
 
-      <FirmaMano onCambio={setFirmaMano} onModo={setAMano} />
+      <FirmaMano
+        onCambio={(f) => {
+          setFirmaMano(f);
+          setError(""); // quita el aviso de "falta la firma"
+        }}
+        onModo={setAMano}
+      />
+      {vista?.error && <p className="text-sm text-red-300">{vista.error}</p>}
 
       {pdf && (
         <UbicarFirma
