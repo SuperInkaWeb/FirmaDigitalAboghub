@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { API_URL, leerError } from "./api";
+import Camara from "./Camara";
 
-// Verificación propia: foto del documento + selfie tomada en el momento con la cámara
+// Verificación propia: foto del documento (cámara o archivo) + selfie con la cámara
 const MENSAJES: Record<string, string> = {
   sin_cara_documento: "No se ve la cara en la foto del documento. Sube la parte de adelante, completa y nítida.",
   sin_cara_selfie: "No se ve bien tu cara. Acércate a la cámara y busca buena luz.",
@@ -19,6 +20,16 @@ const campo =
 const boton =
   "w-full rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2.5 font-medium text-white hover:brightness-110 disabled:opacity-50";
 
+const botonCamara =
+  "w-full rounded-lg border border-blue-400/40 bg-blue-500/10 px-4 py-2.5 text-sm font-medium text-blue-200 hover:bg-blue-500/20";
+
+// Dirección temporal para mostrar una foto que está solo en el navegador
+function useVista(foto: Blob | null): string | null {
+  const url = useMemo(() => (foto ? URL.createObjectURL(foto) : null), [foto]);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  return url;
+}
+
 type Props = {
   token: string;
   // Las cuentas que ya tienen nombre y número no los vuelven a escribir
@@ -31,51 +42,17 @@ type Props = {
 export default function VerificarFotos({ token, tieneDatos, conNombre, onVerificado }: Props) {
   const [numero, setNumero] = useState("");
   const [nombre, setNombre] = useState("");
-  const [documento, setDocumento] = useState<File | null>(null);
+  const [documento, setDocumento] = useState<Blob | null>(null);
   const [selfie, setSelfie] = useState<Blob | null>(null);
-  const [vista, setVista] = useState<string | null>(null);
-  const [camara, setCamara] = useState<MediaStream | null>(null);
+  // Solo una cámara abierta a la vez
+  const [camara, setCamara] = useState<"documento" | "selfie" | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
-  const video = useRef<HTMLVideoElement>(null);
 
   const pideNombre = !tieneDatos && numero.length >= 8 && !conNombre.includes(numero.length);
 
-  // Conectar la cámara al recuadro y apagarla al terminar
-  useEffect(() => {
-    if (video.current) video.current.srcObject = camara;
-    return () => camara?.getTracks().forEach((t) => t.stop());
-  }, [camara]);
-
-  useEffect(() => () => { if (vista) URL.revokeObjectURL(vista); }, [vista]);
-
-  async function abrirCamara() {
-    setError("");
-    setSelfie(null);
-    setVista(null);
-    try {
-      setCamara(await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 } },
-      }));
-    } catch {
-      setError("No se pudo abrir la cámara. Permite su uso en el navegador e inténtalo de nuevo.");
-    }
-  }
-
-  function tomar() {
-    const v = video.current;
-    if (!v?.videoWidth) return;
-    const lienzo = document.createElement("canvas");
-    lienzo.width = v.videoWidth;
-    lienzo.height = v.videoHeight;
-    lienzo.getContext("2d")!.drawImage(v, 0, 0);
-    lienzo.toBlob((b) => {
-      if (!b) return;
-      setSelfie(b);
-      setVista(URL.createObjectURL(b));
-      setCamara(null);
-    }, "image/jpeg", 0.92);
-  }
+  const vistaDocumento = useVista(documento);
+  const vistaSelfie = useVista(selfie);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -87,7 +64,7 @@ export default function VerificarFotos({ token, tieneDatos, conNombre, onVerific
     const datos = new FormData();
     datos.append("numero", numero);
     datos.append("nombre", nombre);
-    datos.append("documento", documento);
+    datos.append("documento", documento, "documento.jpg");
     datos.append("selfie", selfie, "selfie.jpg");
     setEnviando(true);
     try {
@@ -128,32 +105,61 @@ export default function VerificarFotos({ token, tieneDatos, conNombre, onVerific
         </label>
       )}
 
-      <label className="block">
+      <div className="space-y-2">
         <span className="text-sm font-medium">Foto de tu documento (parte de adelante)</span>
-        <input
-          type="file"
-          accept="image/png,image/jpeg"
-          onChange={(e) => setDocumento(e.target.files?.[0] ?? null)}
-          className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:font-medium file:text-slate-200"
-        />
-      </label>
+        {camara === "documento" ? (
+          <Camara
+            frontal={false}
+            onFoto={(f) => {
+              setDocumento(f);
+              setCamara(null);
+            }}
+            onCerrar={() => setCamara(null)}
+          />
+        ) : (
+          <>
+            {vistaDocumento && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={vistaDocumento} alt="Tu documento" className="w-full rounded-lg" />
+            )}
+            <button type="button" onClick={() => setCamara("documento")} className={botonCamara}>
+              {documento ? "Repetir con la cámara" : "📷 Tomar foto del documento"}
+            </button>
+            <label className="block text-xs text-slate-400">
+              O sube una foto que ya tengas:
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                onChange={(e) => setDocumento(e.target.files?.[0] ?? null)}
+                className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:font-medium file:text-slate-200"
+              />
+            </label>
+          </>
+        )}
+      </div>
 
       <div className="space-y-2">
         <span className="text-sm font-medium">Selfie</span>
-        {camara && (
-          <video ref={video} autoPlay playsInline muted className="w-full -scale-x-100 rounded-lg" />
+        {camara === "selfie" ? (
+          <Camara
+            frontal
+            onFoto={(f) => {
+              setSelfie(f);
+              setCamara(null);
+            }}
+            onCerrar={() => setCamara(null)}
+          />
+        ) : (
+          <>
+            {vistaSelfie && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={vistaSelfie} alt="Tu selfie" className="w-full -scale-x-100 rounded-lg" />
+            )}
+            <button type="button" onClick={() => setCamara("selfie")} className={botonCamara}>
+              {selfie ? "Repetir selfie" : "📷 Tomar selfie"}
+            </button>
+          </>
         )}
-        {vista && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={vista} alt="Tu selfie" className="w-full -scale-x-100 rounded-lg" />
-        )}
-        <button
-          type="button"
-          onClick={camara ? tomar : abrirCamara}
-          className="w-full rounded-lg border border-blue-400/40 bg-blue-500/10 px-4 py-2.5 text-sm font-medium text-blue-200 hover:bg-blue-500/20"
-        >
-          {camara ? "📸 Tomar foto" : selfie ? "Repetir selfie" : "📷 Abrir cámara"}
-        </button>
       </div>
 
       <p className="text-xs text-slate-400">Tus fotos se almacenarán internamente.</p>
