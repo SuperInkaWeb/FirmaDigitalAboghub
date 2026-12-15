@@ -4,7 +4,7 @@ Página web de Firma App: iniciar sesión, verificar la identidad, firmar docume
 
 Backend: https://github.com/SuperInkaWeb/FirmaDigitalBackend
 
-Producción: https://firma-digital-app.vercel.app
+Producción: https://firma-digital-aboghub.vercel.app
 
 ## Tecnologías
 
@@ -15,8 +15,8 @@ Next.js 16 (React 19), TypeScript, Tailwind CSS 4, Auth0 y pdf.js.
 Necesita Node.js 20.9 o superior y el backend encendido.
 
 ```bash
-git clone https://github.com/SuperInkaWeb/FrimaDigitalFrontend.git
-cd FrimaDigitalFrontend
+git clone https://github.com/SuperInkaWeb/FirmaDigitalAboghub.git
+cd FirmaDigitalAboghub
 npm install
 copy .env.example .env.local   # y completar los valores
 npm run dev

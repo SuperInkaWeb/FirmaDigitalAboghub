@@ -63,7 +63,6 @@ export default function Cuenta({
   const [datos, setDatos] = useState<Datos | null>(null);
   const [sesion, setSesion] = useState<SesionCuenta | null>(null);
   const [error, setError] = useState("");
-  const [creando, setCreando] = useState(false);
 
   const recibir = useCallback((nuevos: Datos, idToken: string) => {
     setDatos(nuevos);
@@ -125,35 +124,11 @@ export default function Cuenta({
         <button
           type="button"
           disabled={!auth0}
-          aria-expanded={creando}
-          onClick={() => setCreando(!creando)}
+          onClick={() => auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup", ui_locales: "es" } })}
           className="w-full rounded-lg border border-blue-400/60 px-4 py-2.5 font-medium text-blue-300 hover:bg-blue-500/10 disabled:opacity-50"
         >
           <Icono nombre="pluma" />Crear cuenta
         </button>
-        {creando && (
-          <div className="rounded-xl bg-blue-500/10 p-3">
-            <p className="mb-2 text-center text-sm text-slate-300">¿Qué tipo de cuenta quieres?</p>
-            <div className="grid grid-cols-2 gap-3">
-            {(["usuario", "admin"] as const).map((rol) => (
-              <button
-                key={rol}
-                type="button"
-                disabled={!auth0}
-                onClick={() => {
-                  // Se recuerda para dejarlo elegido al llenar los datos
-                  localStorage.setItem("tipoCuenta", rol);
-                  auth0?.loginWithRedirect({ authorizationParams: { screen_hint: "signup", ui_locales: "es" } });
-                }}
-                className="rounded-lg border border-blue-400/60 bg-white/5 px-3 py-2.5 font-medium text-blue-300 hover:bg-blue-500/20 disabled:opacity-50"
-              >
-                <Icono nombre={rol === "usuario" ? "persona" : "escudo"} />
-                {NOMBRE_ROL[rol]}
-              </button>
-            ))}
-            </div>
-          </div>
-        )}
         {error && <p className="text-sm text-red-300">{error}</p>}
         <p className="border-t border-white/10 pt-4 text-center text-xs text-slate-400">
           ¿Solo quieres comprobar si un documento es auténtico?
@@ -199,7 +174,6 @@ export default function Cuenta({
         <SinDatos token={token} onGuardado={(d) => recibir(d, token)} onVerificado={recargar} />
       )}
       {datos?.dni && <VerificarDni token={token} onVerificado={recargar} />}
-      {datos?.dni && datos.rol === "usuario" && <HacerseAdmin token={token} onListo={setDatos} />}
       {sesion ? (
         formulario(sesion, salir)
       ) : (
@@ -364,68 +338,9 @@ function VerificarDni({ token, onVerificado, completar = false }: {
   );
 }
 
-function HacerseAdmin({ token, onListo }: { token: string; onListo: (d: Datos) => void }) {
-  const [abierto, setAbierto] = useState(false);
-  const [codigo, setCodigo] = useState("");
-  const [error, setError] = useState("");
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    try {
-      const cuerpo = new FormData();
-      cuerpo.append("codigo", codigo);
-      const res = await fetch(`${API_URL}/yo/admin`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: cuerpo,
-      });
-      if (!res.ok) throw new Error(await leerError(res));
-      onListo(await res.json());
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  if (!abierto) {
-    return (
-      <button type="button" onClick={() => setAbierto(true)} className="chip chip-violeta w-full">
-        <Icono nombre="escudo" />Soy administrador: tengo un código
-      </button>
-    );
-  }
-  return (
-    <form onSubmit={enviar} className="space-y-2">
-      <CampoCodigo valor={codigo} onCambio={setCodigo} />
-      {error && <p className="text-sm text-red-300">{error}</p>}
-      <button type="submit" className={estiloBoton}>
-        Activar administrador
-      </button>
-    </form>
-  );
-}
-
-function CampoCodigo({ valor, onCambio }: { valor: string; onCambio: (v: string) => void }) {
-  return (
-    <label className="block">
-      <span className="text-sm font-medium">Código de administrador</span>
-      <input
-        type="password"
-        value={valor}
-        onChange={(e) => onCambio(e.target.value)}
-        autoComplete="off"
-        required
-        className={estiloCampo}
-      />
-    </label>
-  );
-}
-
 function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos) => void }) {
   const [nombre, setNombre] = useState("");
   const [dni, setDni] = useState("");
-  const [tipo, setTipo] = useState(() => localStorage.getItem("tipoCuenta") ?? "usuario");
-  const [codigo, setCodigo] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -437,7 +352,6 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
       const cuerpo = new FormData();
       cuerpo.append("nombre", nombre);
       cuerpo.append("dni", dni);
-      if (tipo === "admin") cuerpo.append("codigo", codigo);
       const res = await fetch(`${API_URL}/yo`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -478,14 +392,6 @@ function Registro({ token, onGuardado }: { token: string; onGuardado: (d: Datos)
           className={estiloCampo}
         />
       </label>
-      <label className="block">
-        <span className="text-sm font-medium">Tipo de cuenta</span>
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={estiloCampo}>
-          <option value="usuario">Usuario</option>
-          <option value="admin">Administrador</option>
-        </select>
-      </label>
-      {tipo === "admin" && <CampoCodigo valor={codigo} onCambio={setCodigo} />}
       {error && <p className="text-sm text-red-300">{error}</p>}
       <button type="submit" disabled={guardando} className={estiloBoton}>
         {guardando ? "Guardando..." : "Guardar mis datos"}
