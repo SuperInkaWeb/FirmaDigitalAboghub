@@ -13,6 +13,13 @@ function iniciales(nombre: string): string {
   return nombre.split(" ").slice(0, 2).map((p) => p[0]).join("");
 }
 
+// Los documentos de otros países se guardan con el código del país delante (CL-12345678)
+function otroPais(dni: string): string {
+  const codigo = dni.match(/^([A-Z]{2})-/)?.[1];
+  if (!codigo || codigo === "CO" || codigo === "AR") return "";
+  return new Intl.DisplayNames(["es"], { type: "region" }).of(codigo) ?? codigo;
+}
+
 export default function ListaUsuarios({
   token,
   puedeCambiar,
@@ -124,6 +131,11 @@ export default function ListaUsuarios({
               <span className="block text-slate-400">
                 Documento {u.dni} · {u.correo}
               </span>
+              {otroPais(u.dni) && (
+                <span className="mr-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-200">
+                  Otro país: {otroPais(u.dni)} · datos escritos por la persona
+                </span>
+              )}
               {u.fotos && (
                 <button type="button" onClick={() => verFotos(u.correo)} className="chip mt-1">
                   {viendo?.correo === u.correo ? "Ocultar fotos" : "Ver documento y selfie"}

@@ -9,8 +9,15 @@ import Icono from "../Icono";
 // cuenta o escaneando el QR con el celular (sin iniciar sesión, 15 minutos).
 type Info = { correo: string; tiene_datos: boolean; estado: string; qr: string };
 
-// Los mismos que PAISES en backend/identidad.py. El país se lee solo en el documento.
-const ADMITIDOS = "Se aceptan documentos de Ecuador, Perú, Colombia y Argentina.";
+// Los mismos que PAISES en backend/identidad.py: se leen solos. De los demás países la
+// persona escribe sus datos y el servidor comprueba que estén en la foto.
+const ADMITIDOS = "Ecuador, Perú, Colombia o Argentina";
+const OTROS =
+  "AD AE AF AG AL AM AO AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CR CU CV CY CZ DE DJ DK DM DO DZ EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PG PH PK PL PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS XK YE ZA ZM ZW";
+const nombrePais = new Intl.DisplayNames(["es"], { type: "region" });
+const PAISES = OTROS.split(" ")
+  .map((codigo) => ({ codigo, nombre: nombrePais.of(codigo) ?? codigo }))
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
 const MENSAJES: Record<string, string> = {
   sin_cara_documento: "No se ve la cara en la foto del documento. Toma la parte de adelante, completa y nítida.",
@@ -23,8 +30,8 @@ const MENSAJES: Record<string, string> = {
   nombre_no_leido: "No pudimos leer tu nombre. Escríbelo como está en el documento, o repite las fotos.",
   numero_no_visible: "Ese número no se ve en la foto del documento. Repite las fotos, más cerca y sin reflejos.",
   nombre_no_visible: "Ese nombre no aparece en el documento. Escríbelo como figura en él.",
-  pais_no_leido: `No pudimos leer de qué país es tu documento. Repite la foto de adelante: completa, de cerca y sin reflejos. ${ADMITIDOS}`,
-  pais_distinto: "Ese documento no es del mismo país que el registrado en tu cuenta.",
+  pais_no_leido: `No pudimos leer de qué país es tu documento. Si es de ${ADMITIDOS}, repite las fotos: completas, de cerca y sin reflejos.`,
+  pais_distinto: "Ese documento no es del país indicado. Repite las fotos.",
   no_encontrado: "No se encontró ese número de documento.",
 };
 
@@ -63,7 +70,10 @@ export default function Verificacion() {
   const [selfie, setSelfie] = useState<Blob | null>(null);
   const [numero, setNumero] = useState("");
   const [nombre, setNombre] = useState("");
-  const [falta, setFalta] = useState<"numero" | "nombre" | null>(null);
+  const [falta, setFalta] = useState<"numero" | "nombre" | "otro" | null>(null);
+  // El documento no se reconoció: se ofrece escribir los datos
+  const [ofrecerOtro, setOfrecerOtro] = useState(false);
+  const [pais, setPais] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [listo, setListo] = useState(false);
@@ -109,6 +119,7 @@ export default function Verificacion() {
     const datos = new FormData();
     datos.append("numero", numero);
     datos.append("nombre", nombre);
+    datos.append("pais", pais);
     datos.append("documento", foto, "documento.jpg");
     datos.append("reverso", reverso!, "reverso.jpg");
     datos.append("selfie", cara, "selfie.jpg");
@@ -121,6 +132,7 @@ export default function Verificacion() {
       if (!res.ok) throw new Error(await leerError(res));
       const respuesta = await res.json();
       if (respuesta.estado === "verificado") return setListo(true);
+      setOfrecerOtro(respuesta.estado === "pais_no_leido" && !info?.tiene_datos);
       if (respuesta.estado === "numero_no_leido") setFalta("numero");
       if (respuesta.estado === "nombre_no_leido") {
         setFalta("nombre");
@@ -139,6 +151,8 @@ export default function Verificacion() {
     setReverso(null);
     setSelfie(null);
     setFalta(null);
+    setOfrecerOtro(false);
+    setPais("");
     setNumero("");
     setNombre("");
     setError("");
@@ -179,7 +193,11 @@ export default function Verificacion() {
                 {["Paso 1 de 3 · tu cédula o DNI, por delante", "Paso 2 de 3 · dale la vuelta a tu documento",
                   "Paso 3 de 3 · mira a la cámara", ""][paso - 1]}
               </p>
-              {paso === 1 && <p className="mt-1 text-xs text-slate-400">{ADMITIDOS}</p>}
+              {paso === 1 && (
+                <p className="mt-1 text-xs text-slate-400">
+                  Los datos se leen solos en documentos de {ADMITIDOS}. Si es de otro país, después los escribes.
+                </p>
+              )}
             </div>
 
             {paso === 1 && <Camara key="documento" frontal={false} onFoto={setDocumento} />}
@@ -207,6 +225,33 @@ export default function Verificacion() {
                       enviar(documento!, selfie!);
                     }}
                   >
+                    {falta === "otro" && (
+                      <>
+                        <p className="text-sm text-slate-400">
+                          Escribe tus datos como están en el documento. Comprobaremos que se vean en la foto.
+                        </p>
+                        <select
+                          required
+                          aria-label="País del documento"
+                          value={pais}
+                          onChange={(e) => setPais(e.target.value)}
+                          className={campo}
+                        >
+                          <option value="">País del documento</option>
+                          {PAISES.map((p) => (
+                            <option key={p.codigo} value={p.codigo}>{p.nombre}</option>
+                          ))}
+                        </select>
+                        <input
+                          required
+                          maxLength={25}
+                          value={numero}
+                          onChange={(e) => setNumero(e.target.value.toUpperCase())}
+                          placeholder="Número del documento"
+                          className={campo}
+                        />
+                      </>
+                    )}
                     {falta === "numero" ? (
                       <input
                         required
@@ -229,6 +274,18 @@ export default function Verificacion() {
                     )}
                     <button type="submit" className={boton}>Continuar</button>
                   </form>
+                )}
+                {ofrecerOtro && !falta && !enviando && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      setFalta("otro");
+                    }}
+                    className="chip chip-turquesa w-full"
+                  >
+                    Mi documento es de otro país
+                  </button>
                 )}
                 {!enviando && (
                   <button type="button" onClick={repetir} className={falta ? "chip chip-gris w-full" : boton}>
