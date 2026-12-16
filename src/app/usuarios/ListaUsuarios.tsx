@@ -103,7 +103,7 @@ export default function ListaUsuarios({
         type="search"
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar por nombre, DNI o correo"
+        placeholder="Buscar por nombre, documento o correo"
         className="w-full rounded-lg border border-white/15 px-3 py-2 focus:border-blue-400 focus:outline-none"
       />
       {error && <p className="text-sm text-red-300">{error}</p>}
@@ -120,7 +120,7 @@ export default function ListaUsuarios({
             <span className="min-w-0 flex-1 break-words">
               <b>{u.nombre}</b>
               <span className="block text-slate-400">
-                DNI {u.dni} · {u.correo}
+                Documento {u.dni} · {u.correo}
               </span>
               {u.fotos && (
                 <button type="button" onClick={() => verFotos(u.correo)} className="chip mt-1">
