@@ -193,6 +193,11 @@ export default function Verificacion() {
                 {["Paso 1 de 3 · tu cédula o DNI, por delante", "Paso 2 de 3 · dale la vuelta a tu documento",
                   "Paso 3 de 3 · mira a la cámara", ""][paso - 1]}
               </p>
+              {paso === 3 && (
+                <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200 ring-1 ring-amber-400/30">
+                  Si usas lentes, gorra o mascarilla, quítatelos. Busca buena luz.
+                </p>
+              )}
               {paso === 1 && (
                 <p className="mt-1 text-xs text-slate-400">
                   Los datos se leen solos en documentos de {ADMITIDOS}. Si es de otro país, después los escribes.
