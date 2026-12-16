@@ -13,6 +13,13 @@ function iniciales(nombre: string): string {
   return nombre.split(" ").slice(0, 2).map((p) => p[0]).join("");
 }
 
+// Los documentos de otros países se guardan con el código del país delante (CL-12345678)
+function otroPais(dni: string): string {
+  const codigo = dni.match(/^([A-Z]{2})-/)?.[1];
+  if (!codigo || codigo === "CO" || codigo === "AR") return "";
+  return new Intl.DisplayNames(["es"], { type: "region" }).of(codigo) ?? codigo;
+}
+
 export default function ListaUsuarios({
   token,
   puedeCambiar,
@@ -23,6 +30,8 @@ export default function ListaUsuarios({
   const [lista, setLista] = useState<(Datos & { fijo?: boolean; fotos?: boolean })[] | null>(null);
   // Fotos de la cuenta que se está revisando
   const [viendo, setViendo] = useState<{ correo: string; urls: string[] } | null>(null);
+  // Foto que se abrió en grande
+  const [grande, setGrande] = useState<{ url: string; titulo: string } | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [error, setError] = useState("");
 
@@ -122,6 +131,11 @@ export default function ListaUsuarios({
               <span className="block text-slate-400">
                 Documento {u.dni} · {u.correo}
               </span>
+              {otroPais(u.dni) && (
+                <span className="mr-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-200">
+                  Otro país: {otroPais(u.dni)} · datos escritos por la persona
+                </span>
+              )}
               {u.fotos && (
                 <button type="button" onClick={() => verFotos(u.correo)} className="chip mt-1">
                   {viendo?.correo === u.correo ? "Ocultar fotos" : "Ver documento y selfie"}
@@ -144,16 +158,43 @@ export default function ListaUsuarios({
               </span>
             )}
             {viendo?.correo === u.correo && (
-              <div className="grid w-full grid-cols-3 gap-2">
-                {viendo.urls.map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={url} src={url} alt={`Foto ${i + 1}`} className="w-full rounded-lg" />
-                ))}
+              <div className="flex w-full flex-wrap gap-3 sm:pl-13">
+                {viendo.urls.map((url, i) => {
+                  const titulo = i === 0 ? "Por delante" : i === viendo.urls.length - 1 ? "Selfie" : "Por detrás";
+                  return (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setGrande({ url, titulo })}
+                      aria-label={`Ver en grande: ${titulo}`}
+                      className="cursor-zoom-in text-xs text-slate-400 hover:text-white"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="mb-1 h-24 w-20 rounded-lg object-cover ring-1 ring-white/15 hover:ring-blue-400" />
+                      {titulo}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </li>
         ))}
       </ul>
+      {grande && (
+        <dialog
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          aria-label={grande.titulo}
+          onClose={() => setGrande(null)}
+          onClick={() => setGrande(null)}
+          className="m-auto cursor-zoom-out bg-transparent p-1 text-center text-white backdrop:bg-black/80"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={grande.url} alt={grande.titulo} className="max-h-[80vh] max-w-[90vw] rounded-lg" />
+          <button type="button" className="chip mt-3">Cerrar</button>
+        </dialog>
+      )}
     </div>
   );
 }

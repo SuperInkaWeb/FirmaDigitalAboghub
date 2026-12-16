@@ -8,6 +8,7 @@ import ZonaPdf from "./ZonaPdf";
 import UbicarFirma, { type Tamano, type Ubicacion } from "./UbicarFirma";
 import { API_URL, leerError } from "./api";
 import Icono from "./Icono";
+import { esFoto, imagenAPdf } from "./imagenAPdf";
 
 const MAX_PDF_MB = 10;
 const MAX_CERT_KB = 100;
@@ -82,7 +83,7 @@ export default function Inicio() {
 
 function problemaPdf(pdf: File | null): string {
   if (!pdf) return "";
-  if (!pdf.name.toLowerCase().endsWith(".pdf")) return "El documento debe ser un archivo .pdf";
+  if (!pdf.name.toLowerCase().endsWith(".pdf")) return "El documento debe ser PDF, PNG o JPG.";
   if (pdf.size > MAX_PDF_MB * 1024 * 1024) return `El PDF supera ${MAX_PDF_MB} MB.`;
   return "";
 }
@@ -142,6 +143,19 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   const vista = vistaFirma && vistaFirma.de === firmaMano ? vistaFirma : null;
   const urlFirmaMano = vista?.url ?? null;
   const [imagenSello, setImagenSello] = useState<string | null>(null);
+
+  // Las fotos se convierten en PDF antes de seguir
+  async function elegirDocumento(archivo: File) {
+    setError("");
+    setUbicacion(null);
+    if (!esFoto(archivo)) return setPdf(archivo);
+    setPdf(null);
+    try {
+      setPdf(await imagenAPdf(archivo));
+    } catch {
+      setError("No se pudo abrir esa foto. Prueba con otra en PNG o JPG.");
+    }
+  }
 
   async function usarMiUbicacion() {
     setEstadoLugar("Buscando tu ubicación...");
@@ -204,7 +218,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
   }, [resultado]);
 
   function validar(): string | null {
-    if (!pdf) return "Elige el PDF que quieres firmar.";
+    if (!pdf) return "Elige el PDF o la foto que quieres firmar.";
     if (problemaPdf(pdf)) return problemaPdf(pdf);
     if (aMano && !firmaMano) return "Dibuja tu firma o sube su foto (o elige «Solo el sello»).";
     if (usaCertificado) {
@@ -310,11 +324,12 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
       )}
 
       <div className="space-y-1">
-        <span className="text-sm font-medium">Documento PDF</span>
+        <span className="text-sm font-medium">Documento PDF o foto</span>
         <ZonaPdf
           archivo={problemaPdf(pdf) ? undefined : pdf?.name}
-          ayuda={problemaPdf(pdf) || `Máximo ${MAX_PDF_MB} MB`}
-          onArchivo={setPdf}
+          ayuda={problemaPdf(pdf) || `PDF, PNG o JPG. Máximo ${MAX_PDF_MB} MB. La foto se convierte en PDF.`}
+          tipo="documento"
+          onArchivo={elegirDocumento}
           onQuitar={() => {
             setPdf(null);
             setUbicacion(null);
