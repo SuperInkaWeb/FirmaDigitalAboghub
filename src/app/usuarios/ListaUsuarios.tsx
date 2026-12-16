@@ -23,6 +23,8 @@ export default function ListaUsuarios({
   const [lista, setLista] = useState<(Datos & { fijo?: boolean; fotos?: boolean })[] | null>(null);
   // Fotos de la cuenta que se está revisando
   const [viendo, setViendo] = useState<{ correo: string; urls: string[] } | null>(null);
+  // Foto que se abrió en grande
+  const [grande, setGrande] = useState<{ url: string; titulo: string } | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [error, setError] = useState("");
 
@@ -144,16 +146,43 @@ export default function ListaUsuarios({
               </span>
             )}
             {viendo?.correo === u.correo && (
-              <div className="grid w-full grid-cols-3 gap-2">
-                {viendo.urls.map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={url} src={url} alt={`Foto ${i + 1}`} className="w-full rounded-lg" />
-                ))}
+              <div className="flex w-full flex-wrap gap-3 sm:pl-13">
+                {viendo.urls.map((url, i) => {
+                  const titulo = i === 0 ? "Por delante" : i === viendo.urls.length - 1 ? "Selfie" : "Por detrás";
+                  return (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setGrande({ url, titulo })}
+                      aria-label={`Ver en grande: ${titulo}`}
+                      className="cursor-zoom-in text-xs text-slate-400 hover:text-white"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="" className="mb-1 h-24 w-20 rounded-lg object-cover ring-1 ring-white/15 hover:ring-blue-400" />
+                      {titulo}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </li>
         ))}
       </ul>
+      {grande && (
+        <dialog
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          aria-label={grande.titulo}
+          onClose={() => setGrande(null)}
+          onClick={() => setGrande(null)}
+          className="m-auto cursor-zoom-out bg-transparent p-1 text-center text-white backdrop:bg-black/80"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={grande.url} alt={grande.titulo} className="max-h-[80vh] max-w-[90vw] rounded-lg" />
+          <button type="button" className="chip mt-3">Cerrar</button>
+        </dialog>
+      )}
     </div>
   );
 }
