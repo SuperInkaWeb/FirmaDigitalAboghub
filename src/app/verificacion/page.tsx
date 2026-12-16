@@ -9,6 +9,14 @@ import Icono from "../Icono";
 // cuenta o escaneando el QR con el celular (sin iniciar sesión, 15 minutos).
 type Info = { correo: string; tiene_datos: boolean; estado: string; qr: string };
 
+// Países admitidos (los mismos que PAISES en backend/identidad.py)
+const PAISES = [
+  { codigo: "EC", nombre: "Ecuador", documento: "cédula de Ecuador" },
+  { codigo: "PE", nombre: "Perú", documento: "DNI de Perú" },
+  { codigo: "CO", nombre: "Colombia", documento: "cédula de Colombia" },
+  { codigo: "AR", nombre: "Argentina", documento: "DNI de Argentina" },
+];
+
 const MENSAJES: Record<string, string> = {
   sin_cara_documento: "No se ve la cara en la foto del documento. Toma la parte de adelante, completa y nítida.",
   sin_cara_selfie: "No se ve bien tu cara. Acércate a la cámara y busca buena luz.",
@@ -20,6 +28,7 @@ const MENSAJES: Record<string, string> = {
   nombre_no_leido: "No pudimos leer tu nombre. Escríbelo como está en el documento, o repite las fotos.",
   numero_no_visible: "Ese número no se ve en la foto del documento. Repite las fotos, más cerca y sin reflejos.",
   nombre_no_visible: "Ese nombre no aparece en el documento. Escríbelo como figura en él.",
+  pais_distinto: "No pudimos confirmar que el documento sea del país que elegiste. Revisa el país, o repite la foto completa y nítida.",
   no_encontrado: "No se encontró ese número de documento.",
 };
 
@@ -53,6 +62,7 @@ export default function Verificacion() {
   const [info, setInfo] = useState<Info | null>(null);
   const [desdeQr, setDesdeQr] = useState(false);
   const [verQr, setVerQr] = useState(false);
+  const [pais, setPais] = useState("");
   const [documento, setDocumento] = useState<Blob | null>(null);
   const [reverso, setReverso] = useState<Blob | null>(null);
   const [selfie, setSelfie] = useState<Blob | null>(null);
@@ -102,6 +112,7 @@ export default function Verificacion() {
     setError("");
     setEnviando(true);
     const datos = new FormData();
+    datos.append("pais", pais);
     datos.append("numero", numero);
     datos.append("nombre", nombre);
     datos.append("documento", foto, "documento.jpg");
@@ -139,6 +150,7 @@ export default function Verificacion() {
     setError("");
   }
 
+  const elegido = PAISES.find((p) => p.codigo === pais);
   const paso = !documento ? 1 : !reverso ? 2 : !selfie ? 3 : 4;
 
   return (
@@ -164,6 +176,20 @@ export default function Verificacion() {
               Usar la cámara de este equipo
             </button>
           </>
+        ) : !elegido ? (
+          <>
+            <div>
+              <h1 className="text-xl font-semibold">¿De qué país es tu documento?</h1>
+              <p className="text-sm text-slate-400">Elige el país que emitió tu cédula o DNI.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {PAISES.map((p) => (
+                <button key={p.codigo} type="button" onClick={() => setPais(p.codigo)} className="chip w-full">
+                  {p.nombre}
+                </button>
+              ))}
+            </div>
+          </>
         ) : (
           <>
             <div>
@@ -171,7 +197,7 @@ export default function Verificacion() {
                 {["Foto de tu documento", "Ahora por detrás", "Ahora tu selfie", "Revisión"][paso - 1]}
               </h1>
               <p className="text-sm text-slate-400">
-                {["Paso 1 de 3 · cédula o DNI, por delante", "Paso 2 de 3 · dale la vuelta a tu documento",
+                {[`Paso 1 de 3 · ${elegido.documento}, por delante`, "Paso 2 de 3 · dale la vuelta a tu documento",
                   "Paso 3 de 3 · mira a la cámara", ""][paso - 1]}
               </p>
             </div>
@@ -243,6 +269,11 @@ export default function Verificacion() {
                   className="sr-only"
                 />
               </label>
+            )}
+            {paso === 1 && (
+              <button type="button" onClick={() => setPais("")} className="chip chip-gris w-full">
+                Cambiar de país
+              </button>
             )}
             {paso === 1 && !desdeQr && (
               <button type="button" onClick={() => setVerQr(true)} className="chip chip-violeta hidden w-full sm:flex">
