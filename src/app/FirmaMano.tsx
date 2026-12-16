@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import Icono from "./Icono";
+import ZonaPdf from "./ZonaPdf";
+import { esFoto } from "./imagenAPdf";
 import { crearTrazo, type Punto } from "./trazo";
 
 // Firma a mano opcional: se dibuja con el mouse o el dedo, o se sube una foto.
@@ -25,6 +27,8 @@ export default function FirmaMano({ onCambio, onModo, conSello, onConSello }: {
   onConSello: (conSello: boolean) => void;
 }) {
   const [modo, setModo] = useState<Modo>("ninguna");
+  const [foto, setFoto] = useState(""); // nombre de la foto elegida
+  const [avisoFoto, setAvisoFoto] = useState("");
   const lienzo = useRef<HTMLCanvasElement>(null);
   const trazo = useRef<ReturnType<typeof crearTrazo> | null>(null);
 
@@ -50,6 +54,13 @@ export default function FirmaMano({ onCambio, onModo, conSello, onConSello }: {
     onCambio(null);
   }
 
+  function elegirFoto(archivo: File | null) {
+    const sirve = !!archivo && esFoto(archivo);
+    setFoto(sirve ? archivo.name : "");
+    setAvisoFoto(archivo && !sirve ? "La foto de tu firma debe ser PNG o JPG." : "");
+    onCambio(sirve ? archivo : null);
+  }
+
   return (
     <div className="space-y-2">
       <span className="text-sm font-medium">¿Cómo quieres firmar?</span>
@@ -62,7 +73,7 @@ export default function FirmaMano({ onCambio, onModo, conSello, onConSello }: {
             onClick={() => {
               setModo(valor);
               onModo(valor !== "ninguna");
-              onCambio(null);
+              elegirFoto(null);
             }}
             className={`rounded-lg border px-2 py-2 text-sm ${
               modo === valor
@@ -118,12 +129,14 @@ export default function FirmaMano({ onCambio, onModo, conSello, onConSello }: {
 
       {modo === "foto" && (
         <>
-          <input
-            type="file"
-            accept="image/png,image/jpeg"
-            onChange={(e) => onCambio(e.target.files?.[0] ?? null)}
-            className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:font-medium file:text-slate-200"
+          <ZonaPdf
+            tipo="foto"
+            archivo={foto || undefined}
+            ayuda="PNG o JPG"
+            onArchivo={elegirFoto}
+            onQuitar={() => elegirFoto(null)}
           />
+          {avisoFoto && <p className="text-sm text-red-300">{avisoFoto}</p>}
           <p className="text-xs text-slate-400">
             Firma con tinta oscura en una hoja blanca y tómale una foto de cerca.
           </p>

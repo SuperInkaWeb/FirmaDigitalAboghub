@@ -3,11 +3,18 @@
 import { useEffect, useState } from "react";
 import Icono from "./Icono";
 
-// Cuadro grande para elegir un PDF: con el botón o arrastrándolo encima
-export default function ZonaPdf({ archivo, ayuda, fotos = false, onArchivo, onQuitar }: {
-  archivo?: string; // nombre del PDF ya elegido y aceptado
+// Qué archivos se pueden elegir y qué dice el cuadro
+const TIPOS = {
+  pdf: { accept: "application/pdf,.pdf", texto: "Arrastra tu PDF aquí o" },
+  documento: { accept: "application/pdf,.pdf,image/png,image/jpeg", texto: "Arrastra tu PDF o foto aquí o" },
+  foto: { accept: "image/png,image/jpeg", texto: "Arrastra la foto de tu firma aquí o" },
+};
+
+// Cuadro grande para elegir un archivo: con el botón o arrastrándolo encima
+export default function ZonaPdf({ archivo, ayuda, tipo = "pdf", onArchivo, onQuitar }: {
+  archivo?: string; // nombre del archivo ya elegido y aceptado
   ayuda: string;
-  fotos?: boolean; // también se admiten PNG y JPG
+  tipo?: keyof typeof TIPOS;
   onArchivo: (archivo: File) => void;
   onQuitar?: () => void;
 }) {
@@ -55,7 +62,7 @@ export default function ZonaPdf({ archivo, ayuda, fotos = false, onArchivo, onQu
       {/* Va primero: así tocar el cuadro abre el selector y no el botón Eliminar */}
       <input
         type="file"
-        accept={`application/pdf,.pdf${fotos ? ",image/png,image/jpeg" : ""}`}
+        accept={TIPOS[tipo].accept}
         onChange={(e) => {
           const archivo = e.target.files?.[0];
           if (archivo) onArchivo(archivo);
@@ -89,8 +96,8 @@ export default function ZonaPdf({ archivo, ayuda, fotos = false, onArchivo, onQu
         </>
       ) : (
         <>
-          <Icono nombre="documento" className="h-9 w-9 text-blue-300" />
-          <span className="text-sm text-slate-300">{fotos ? "Arrastra tu PDF o foto aquí o" : "Arrastra tu PDF aquí o"}</span>
+          <Icono nombre={tipo === "foto" ? "camara" : "documento"} className="h-9 w-9 text-blue-300" />
+          <span className="text-sm text-slate-300">{TIPOS[tipo].texto}</span>
           <span className="rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 px-4 py-2 font-medium text-white">
             Seleccionar archivo
           </span>

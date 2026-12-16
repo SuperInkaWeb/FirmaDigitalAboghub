@@ -328,7 +328,7 @@ function FormularioFirma({ sesion, onSalir }: { sesion: SesionCuenta; onSalir: (
         <ZonaPdf
           archivo={problemaPdf(pdf) ? undefined : pdf?.name}
           ayuda={problemaPdf(pdf) || `PDF, PNG o JPG. Máximo ${MAX_PDF_MB} MB. La foto se convierte en PDF.`}
-          fotos
+          tipo="documento"
           onArchivo={elegirDocumento}
           onQuitar={() => {
             setPdf(null);
