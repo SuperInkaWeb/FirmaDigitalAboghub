@@ -161,8 +161,8 @@ export default function Verificacion() {
   const paso = !documento ? 1 : !reverso ? 2 : !selfie ? 3 : 4;
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-4 rounded-2xl bg-slate-900/70 p-6 text-center shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop-blur-xl">
+    <main className="flex flex-1 items-start justify-center p-2 sm:items-center sm:p-4">
+      <div className="w-full max-w-md space-y-3 rounded-2xl bg-slate-900/70 p-4 text-center sm:space-y-4 sm:p-6 shadow-2xl shadow-black/40 ring-1 ring-white/10 backdrop-blur-xl">
         {listo ? (
           <p className="rounded-lg bg-emerald-500/10 px-3 py-6 text-emerald-200 ring-1 ring-emerald-400/30">
             ✅ Identidad verificada.
@@ -192,7 +192,7 @@ export default function Verificacion() {
               {paso <= 3 && (
                 <>
                   <p className="text-sm text-slate-400">Paso {paso} de 3</p>
-                  <p className="mt-2 rounded-lg bg-blue-500/15 px-3 py-2.5 text-base font-semibold text-blue-50 ring-1 ring-blue-400/50">
+                  <p className="mt-2 rounded-lg bg-blue-500/15 px-3 py-2 text-base font-semibold sm:py-2.5 text-blue-50 ring-1 ring-blue-400/50">
                     {[
                       <>Toma la parte de <span className="text-amber-300 uppercase">adelante</span> de tu cédula o DNI</>,
                       <>Dale la vuelta: toma la parte de <span className="text-amber-300 uppercase">atrás</span> de tu documento</>,
