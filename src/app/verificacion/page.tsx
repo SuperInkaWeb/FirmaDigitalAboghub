@@ -189,10 +189,18 @@ export default function Verificacion() {
               <h1 className="text-xl font-semibold">
                 {["Foto de tu documento", "Ahora por detrás", "Ahora tu selfie", "Revisión"][paso - 1]}
               </h1>
-              <p className="text-sm text-slate-400">
-                {["Paso 1 de 3 · tu cédula o DNI, por delante", "Paso 2 de 3 · dale la vuelta a tu documento",
-                  "Paso 3 de 3 · mira a la cámara", ""][paso - 1]}
-              </p>
+              {paso <= 3 && (
+                <>
+                  <p className="text-sm text-slate-400">Paso {paso} de 3</p>
+                  <p className="mt-2 rounded-lg bg-blue-500/15 px-3 py-2.5 text-base font-semibold text-blue-50 ring-1 ring-blue-400/50">
+                    {[
+                      <>Toma la parte de <span className="text-amber-300 uppercase">adelante</span> de tu cédula o DNI</>,
+                      <>Dale la vuelta: toma la parte de <span className="text-amber-300 uppercase">atrás</span> de tu documento</>,
+                      <>Mira de frente a la cámara</>,
+                    ][paso - 1]}
+                  </p>
+                </>
+              )}
               {paso === 3 && (
                 <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200 ring-1 ring-amber-400/30">
                   Si usas lentes, gorra o mascarilla, quítatelos. Busca buena luz.
