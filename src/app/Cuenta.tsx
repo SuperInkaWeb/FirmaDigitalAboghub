@@ -142,7 +142,24 @@ export default function Cuenta({
 
   return (
     <div className="aparecer space-y-4">
-      {error && <p className="text-sm text-red-300">{error}</p>}
+      {error && !error.startsWith("Confirma tu correo") && <p className="text-sm text-red-300">{error}</p>}
+      {error.startsWith("Confirma tu correo") && (
+        <section className="space-y-3 rounded-xl bg-amber-500/10 px-4 py-3 ring-1 ring-amber-400/30">
+          <h2 className="font-semibold text-amber-100">Confirma tu correo</h2>
+          <p className="text-sm text-amber-200">
+            Te enviamos un correo para confirmar tu cuenta. Ábrelo y pulsa el enlace
+            (si no lo ves, revisa Spam). Después pulsa este botón.
+          </p>
+          <button
+            type="button"
+            // Vuelve a entrar para traer los datos nuevos: el correo ya confirmado
+            onClick={() => auth0?.loginWithRedirect({ authorizationParams: { ui_locales: "es" } })}
+            className={estiloBoton}
+          >
+            Ya lo confirmé
+          </button>
+        </section>
+      )}
       {!datos && !error && <Esqueleto />}
       {datos && (
         <div className="flex flex-col items-center gap-1 text-center">
