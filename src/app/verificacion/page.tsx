@@ -300,18 +300,6 @@ export default function Verificacion() {
               </>
             )}
 
-            {paso <= 2 && (
-              <label key={paso} className="chip chip-turquesa w-full">
-                <Icono nombre="documento" />
-                Subir una foto que ya tengo
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  onChange={(e) => (paso === 1 ? setDocumento : setReverso)(e.target.files?.[0] ?? null)}
-                  className="sr-only"
-                />
-              </label>
-            )}
             {paso === 1 && !desdeQr && (
               <button type="button" onClick={() => setVerQr(true)} className="chip chip-violeta hidden w-full sm:flex">
                 <Icono nombre="celular" />
